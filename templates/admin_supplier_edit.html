@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}编辑供应商{% endblock %}
+{% block content %}
+<div class="app-page">
+<div class="page-header">
+  <h1 class="page-title">编辑供应商</h1>
+  <p class="page-subtitle">修改供应商主数据，变更会同步影响后续业务页面的联想与带出。</p>
+</div>
+<form class="form card" method="post">
+  <label>供应商名称 <input name="name" required value="{{ s.name }}"></label>
+  <label>联系人 <input name="contact" value="{{ s.contact or '' }}"></label>
+  <label>联系方式 <input name="phone" value="{{ s.phone or '' }}"></label>
+  <label class="chk"><input type="checkbox" name="qualified" value="1" {% if s.qualified %}checked{% endif %}> 是否合格供方</label>
+  <label>合格供方编号 <input name="qualified_no" value="{{ s.qualified_no or '' }}"></label>
+  <label>开户行 <input name="bank" value="{{ s.bank or '' }}"></label>
+  <label>账号 <input name="account" value="{{ s.account or '' }}"></label>
+  <label>联行号 <input name="cnaps" value="{{ s.cnaps or '' }}"></label>
+  <div class="actions-row">
+    <button type="submit" class="btn btn-primary">保存</button>
+    <a class="btn btn-outline-primary" href="{{ url_for('admin_suppliers') }}">返回列表</a>
+  </div>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}库管理{% endblock %}
+{% block content %}
+<div class="app-page">
+  <div class="page-header">
+    <h1 class="page-title">库管理</h1>
+    <p class="page-subtitle">统一维护项目库、供应商库、模板库、占位符和用户权限等基础数据。</p>
+  </div>
+
+<div class="lib-grid">
+  <a class="lib-card" href="{{ url_for('admin_project_library') }}">
+    <div class="lib-title">项目库</div>
+    <div class="lib-desc">维护项目基础信息：项目代号、项目开始时间。</div>
+  </a>
+
+  <a class="lib-card" href="{{ url_for('admin_suppliers') }}">
+    <div class="lib-title">供应商库</div>
+    <div class="lib-desc">维护供应商主数据：名称、联系人、联系方式、合格供方、开户行/账号/联行号等。</div>
+  </a>
+
+  <a class="lib-card" href="{{ url_for('admin_template_library') }}">
+    <div class="lib-title">模板库</div>
+    <div class="lib-desc">文件生成模板管理（模板块列表；上传/生成后续完善）。</div>
+  </a>
+
+  <a class="lib-card" href="{{ url_for('admin_placeholders') }}">
+    <div class="lib-title">占位符管理</div>
+    <div class="lib-desc">占位符与公式库（全局通用，所有模板共享）。</div>
+  </a>
+
+  {% if is_admin %}
+  <a class="lib-card" href="{{ url_for('admin_users') }}">
+    <div class="lib-title">用户与权限</div>
+    <div class="lib-desc">管理员维护用户、角色与项目代号范围。</div>
+  </a>
+  {% endif %}
+</div>
+</div>
+
+{% endblock %}
+

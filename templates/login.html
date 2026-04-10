@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}登录 - 采购管理系统{% endblock %}
+{% block content %}
+<div class="login-shell">
+<div class="card login-card surface-card">
+  <h1 class="page-title login-title">登录</h1>
+  <form method="post" class="form">
+    <label>用户名 <input name="username" required autocomplete="username"></label>
+    <label>密码 <input name="password" type="password" required autocomplete="current-password"></label>
+    <button type="submit" class="btn btn-primary">登录</button>
+  </form>
+  <p class="hint">默认管理员：<code>admin</code> / <code>admin123</code>（首次运行自动创建）</p>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}编辑项目（项目库）{% endblock %}
+{% block content %}
+<div class="app-page">
+<div class="page-header">
+  <h1 class="page-title">编辑项目（项目库）</h1>
+  <p class="page-subtitle">维护项目代号、名称和开始时间等基础信息。</p>
+</div>
+<form class="form card" method="post">
+  <label>项目代号 <input name="project_code" required value="{{ r.project_code }}"></label>
+  <label>项目名称 <input name="project_name" value="{{ r.project_name or '' }}"></label>
+  <label>项目开始时间 <input name="start_date" type="date" value="{{ r.start_date or '' }}"></label>
+  <div class="actions-row">
+    <button type="submit" class="btn btn-primary">保存</button>
+    <a class="btn btn-outline-primary" href="{{ url_for('admin_project_library') }}">返回列表</a>
+  </div>
+</form>
+</div>
+{% endblock %}
+

@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}新建挂网管理{% endblock %}
+{% block content %}
+{% set rs = risk_selected_form or ['进度风险'] %}
+{% set fixed_asset = form.fixed_asset or '0' %}
+{% set plan_table_no = form.plan_table_no or '' %}
+{% set procure_mode = form.procure_mode or '询价' %}
+{% set single_source = form.single_source or '0' %}
+{% set publish_channel = form.publish_channel or '中国船舶采购电子商务平台' %}
+{% set build_impl_plan = form.build_impl_plan or '0' %}
+{% set third_party_agent = form.third_party_agent or '0' %}
+{% set classified_procure = form.classified_procure or '0' %}
+{% set pack_req = form.pack_req or '合同' %}
+{% set accept_req = form.accept_req or '合同' %}
+<div class="app-page">
+  <div class="page-header">
+    <h1 class="page-title">新建挂网管理</h1>
+    <p class="page-subtitle">提交后状态为「挂网中」。必填：项目代号、采购品名称、挂网结束日期。</p>
+  </div>
+  <form class="form grid-form surface-card surface-card--padded" method="post">
+    <h3 class="section-heading">基本信息</h3>
+    <fieldset>
+      <label>项目代号
+        <input name="project_code" list="project-code-options" required value="{{ form.project_code or '' }}" placeholder="输入或选择项目代号">
+        <datalist id="project-code-options">
+          {% for it in project_codes %}
+          <option value="{{ it.project_code }}" label="{{ it.project_name or '' }}">{{ it.project_code }}</option>
+          {% endfor %}
+        </datalist>
+      </label>
+
+      <div class="purchase-items-editor">
+        <div class="purchase-items-list" id="purchase-items-list-new">
+          {% for it in purchase_items_form %}
+          <div class="purchase-item-group" data-idx="{{ loop.index0 }}">
+            <div class="purchase-item-group__title">
+              <span>采购品 {{ loop.index }}</span>
+              <button type="button" class="btn-delete-purchase-item-inline" aria-label="删除采购品" title="删除采购品">
+                <i class="bi bi-dash-lg"></i>
+              </button>
+            </div>
+            <div class="purchase-item-fields">
+              <label>采购品名称
+                <input name="purchase_item_name" {% if loop.first %}required{% endif %} value="{{ it.purchase_item_name or '' }}">
+              </label>
+              <label>型号规格
+                <input name="model_spec" value="{{ it.model_spec or '' }}">
+              </label>
+              <label>单位
+                <input name="unit" value="{{ it.unit or '' }}">
+              </label>
+              <label>数量
+                <input name="quantity" type="number" step="any" value="{{ it.quantity or '' }}">
+              </label>
+              <label class="purchase-date-label">交付日期
+                <div class="date-input-with-picker">
+                  <input
+                    name="delivery_date"
+                    type="text"
+                    id="delivery_date_text_new_{{ loop.index0 }}"
+                    value="{{ it.delivery_date or '' }}"
+                    placeholder="例如：2026-04-01 / 2026.4 / 合同签订后30日"
+                  >
+                  <input id="delivery_date_picker_new_{{ loop.index0 }}" type="date" class="u-hidden">
+                  <button type="button" class="date-picker-inline-btn" data-open-picker="delivery_date_picker_new_{{ loop.index0 }}" data-set-target="delivery_date_text_new_{{ loop.index0 }}" aria-label="选择日期" title="选择日期">
+                    <i class="bi bi-calendar3"></i>
+                  </button>
+                </div>
+              </label>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-outline-primary btn-sm btn-add-purchase-item-inline purchase-item-add-btn" aria-label="新增采购品" title="新增采购品">
+                <i class="bi bi-plus-circle"></i><span>新增采购品</span>
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <template id="purchase-item-template-new">
+          <div class="purchase-item-group" data-idx="__INDEX__">
+            <div class="purchase-item-group__title">
+              <span>采购品 __NUM__</span>
+            </div>
+            <div class="purchase-item-fields">
+              <label>采购品名称
+                <input name="purchase_item_name" value="">
+              </label>
+              <label>型号规格
+                <input name="model_spec" value="">
+              </label>
+              <label>单位
+                <input name="unit" value="">
+              </label>
+              <label>数量
+                <input name="quantity" type="number" step="any" value="">
+              </label>
+              <label class="purchase-date-label">交付日期
+                <div class="date-input-with-picker">
+                  <input
+                    name="delivery_date"
+                    type="text"
+                    id="delivery_date_text_new___INDEX__"
+                    value=""
+                    placeholder="例如：2026-04-01 / 2026.4 / 合同签订后30日"
+                  >
+                  <input id="delivery_date_picker_new___INDEX__" type="date" class="u-hidden">
+                  <button type="button" class="date-picker-inline-btn" data-open-picker="delivery_date_picker_new___INDEX__" data-set-target="delivery_date_text_new___INDEX__" aria-label="选择日期" title="选择日期">
+                    <i class="bi bi-calendar3"></i>
+                  </button>
+                </div>
+              </label>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-outline-primary btn-sm btn-add-purchase-item-inline purchase-item-add-btn" aria-label="新增采购品" title="新增采购品">
+                <i class="bi bi-plus-circle"></i><span>新增采购品</span>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <div class="category-exec-row">
+        <label>采购类别
+          <select name="category">
+            <option value="外购" {% if (form.category or '外购') == '外购' %}selected{% endif %}>外购</option>
+            <option value="外包" {% if form.category == '外包' %}selected{% endif %}>外包</option>
+          </select>
+        </label>
+        <label>执行方式
+          <select name="exec_mode">
+            <option value="合同" {% if (form.exec_mode or '合同') == '合同' %}selected{% endif %}>合同</option>
+            <option value="非合同" {% if form.exec_mode == '非合同' %}selected{% endif %}>非合同</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="category-exec-row">
+        <label>是否属于固定资产
+          <select name="fixed_asset">
+            <option value="0" {% if fixed_asset != '1' %}selected{% endif %}>否</option>
+            <option value="1" {% if fixed_asset == '1' %}selected{% endif %}>是</option>
+          </select>
+        </label>
+        <label>采购计划总表序号
+          <input name="plan_table_no" value="{{ plan_table_no }}">
+        </label>
+      </div>
+
+      <div class="category-exec-row">
+        <label>采购模式
+          <select name="procure_mode" id="procure_mode_new">
+            {% for m in ['公开招标','邀请招标','竞争性谈判','询价','其他采购','非竞争性采购'] %}
+            <option value="{{ m }}" {% if procure_mode == m %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label id="single-source-wrap-new" class="{% if procure_mode != '非竞争性采购' %}u-hidden{% endif %}">单一来源
+          <select name="single_source">
+            <option value="0" {% if single_source != '1' %}selected{% endif %}>否</option>
+            <option value="1" {% if single_source == '1' %}selected{% endif %}>是</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="category-exec-row">
+        <label>信息发布
+          <select name="publish_channel">
+            {% for c in ['全军武器装备采购信息网','中国船舶采购电子商务平台','其他信息发布渠道'] %}
+            <option value="{{ c }}" {% if publish_channel == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>编制采购实施方案
+          <select name="build_impl_plan">
+            <option value="0" {% if build_impl_plan != '1' %}selected{% endif %}>否</option>
+            <option value="1" {% if build_impl_plan == '1' %}selected{% endif %}>是</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="category-exec-row">
+        <label>选用第三方服务代理机构
+          <select name="third_party_agent">
+            <option value="0" {% if third_party_agent != '1' %}selected{% endif %}>否</option>
+            <option value="1" {% if third_party_agent == '1' %}selected{% endif %}>是</option>
+          </select>
+        </label>
+        <label>涉密采购
+          <select name="classified_procure">
+            <option value="0" {% if classified_procure != '1' %}selected{% endif %}>否</option>
+            <option value="1" {% if classified_procure == '1' %}selected{% endif %}>是</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="category-exec-row">
+        <label>包装运输要求
+          <select name="pack_req">
+            {% for p in ['合同','技术协议','包装运输文件','其它'] %}
+            <option value="{{ p }}" {% if pack_req == p %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>验收要求
+          <select name="accept_req">
+            {% for a in ['合同','技术协议','验收准则','其它'] %}
+            <option value="{{ a }}" {% if accept_req == a %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+    </fieldset>
+
+    <h3 class="section-heading">挂网信息</h3>
+    <fieldset>
+      <label>挂网结束日期
+        <div class="date-input-with-picker">
+          <input
+            name="tender_end_date"
+            id="tender_end_date_text_new"
+            type="text"
+            data-loose-date="true"
+            required
+            value="{{ form.tender_end_date or '' }}"
+            placeholder="YYYY-MM-DD / YYYYMMDD / YYYY.M.D"
+          >
+          <input id="tender_end_date_picker_new" type="date" class="u-hidden">
+          <button type="button" class="date-picker-inline-btn" data-open-picker="tender_end_date_picker_new" data-set-target="tender_end_date_text_new" aria-label="选择日期" title="选择日期">
+            <i class="bi bi-calendar3"></i>
+          </button>
+        </div>
+      </label>
+      <div class="tender-plan-row tender-plan-row--risk">
+        <div class="acceptance-mode">
+          <div class="sub-legend">采购风险（多选）</div>
+          <div class="chk-row">
+            <label class="chk"><input type="checkbox" name="risk_text" value="进度风险" {% if '进度风险' in rs %}checked{% endif %}> 进度风险</label>
+            <label class="chk"><input type="checkbox" name="risk_text" value="技术风险" {% if '技术风险' in rs %}checked{% endif %}> 技术风险</label>
+            <label class="chk"><input type="checkbox" name="risk_text" value="质量风险" {% if '质量风险' in rs %}checked{% endif %}> 质量风险</label>
+            <label class="chk"><input type="checkbox" name="risk_text" value="成本风险" {% if '成本风险' in rs %}checked{% endif %}> 成本风险</label>
+          </div>
+        </div>
+        <label>规避措施 <input name="mitigation_text" value="{{ form.mitigation_text or '规避措施' }}"></label>
+      </div>
+    </fieldset>
+
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">保存挂网信息</button>
+      <a class="btn btn-outline-primary" href="{{ url_for('index') }}">返回</a>
+    </div>
+  </form>
+</div>
+<script>
+  (function () {
+    var list = document.getElementById("purchase-items-list-new");
+    var tpl = document.getElementById("purchase-item-template-new");
+    if (!list || !tpl) return;
+
+    function renumberGroups() {
+      var groups = list.querySelectorAll(".purchase-item-group");
+      groups.forEach(function (group, i) {
+        group.setAttribute("data-idx", String(i));
+        var titleSpan = group.querySelector(".purchase-item-group__title span");
+        if (titleSpan) titleSpan.textContent = "采购品 " + (i + 1);
+        var nameInput = group.querySelector('input[name="purchase_item_name"]');
+        if (nameInput) nameInput.required = i === 0;
+      });
+    }
+
+    function addGroup() {
+      var idx = list.querySelectorAll(".purchase-item-group").length;
+      var html = tpl.innerHTML.replace(/__INDEX__/g, String(idx)).replace(/__NUM__/g, String(idx + 1));
+      list.insertAdjacentHTML("beforeend", html);
+      renumberGroups();
+    }
+
+    function showMinItemHint() {
+      if (typeof showToast === "function") {
+        showToast("至少有一个采购品");
+        return;
+      }
+      alert("至少有一个采购品");
+    }
+
+    function removeGroup(group) {
+      if (!group) return;
+      var groups = list.querySelectorAll(".purchase-item-group");
+      if (groups.length <= 1) {
+        showMinItemHint();
+        return;
+      }
+      group.remove();
+      renumberGroups();
+    }
+
+    list.addEventListener("click", function (e) {
+      var addBtn = e.target && e.target.closest ? e.target.closest(".btn-add-purchase-item-inline") : null;
+      if (addBtn) {
+        addGroup();
+        return;
+      }
+      var delBtn = e.target && e.target.closest ? e.target.closest(".btn-delete-purchase-item-inline") : null;
+      if (delBtn) removeGroup(delBtn.closest(".purchase-item-group"));
+    });
+
+    renumberGroups();
+  })();
+</script>
+<script>
+  (function () {
+    var mode = document.getElementById("procure_mode_new");
+    var wrap = document.getElementById("single-source-wrap-new");
+    if (!mode || !wrap) return;
+    function sync() {
+      wrap.classList.toggle("u-hidden", mode.value !== "非竞争性采购");
+    }
+    mode.addEventListener("change", sync);
+    sync();
+  })();
+</script>
+{% endblock %}

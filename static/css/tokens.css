@@ -1,0 +1,31 @@
+:root {
+  /* 主题色：Arco 蓝 #165DFF */
+  --primary: #165dff;
+  --primary-hover: #3c7bff;
+  --primary-active: #0e46d4;
+
+  /* 语义状态色（可按需扩展） */
+  --success: #00b42a;
+  --success-bg: #e8ffea;
+  --warning: #ff7d00;
+  --warning-bg: #fff7e8;
+  --danger: #f53f3f;
+  --danger-bg: #ffece8;
+
+  /* 中性色（灰阶） */
+  --bg: #f5f7fa;
+  --bg-soft: #f2f3f5;
+  --card: #ffffff;
+  --border: #e5e6eb;
+  --border-strong: #c9cdd4;
+  --text: #1d2129;
+  --text-secondary: #4e5969;
+  --muted: #86909c;
+
+  /* 组件统一圆角与阴影 */
+  --radius-lg: 8px;
+  --radius-md: 6px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+

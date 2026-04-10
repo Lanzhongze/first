@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}占位符管理{% endblock %}
+{% block content %}
+<div class="app-page doc-wrap u-max-1400">
+  <div class="page-header">
+    <h1 class="page-title">占位符管理</h1>
+    <p class="page-subtitle">占位符对所有模板均通用；在此维护“占位符名称 + 公式文本”，供后续文件生成阶段统一使用。</p>
+  </div>
+
+  <div class="admin-split">
+    <div class="admin-split__left">
+      <div class="card u-pad-12">
+        <div class="hint u-mb-8">已有占位符</div>
+        <input id="ph-search" placeholder="搜索占位符" class="u-mb-12">
+        <div id="placeholder-list" class="ph-list">
+          {% if placeholders %}
+            {% for p in placeholders %}
+            <button type="button" class="btn btn-outline-primary btn-sm" data-name="{{ p.placeholder_name }}" data-formula="{{ p.formula_text|e }}">
+              {{ p.placeholder_name }}
+            </button>
+            {% endfor %}
+          {% else %}
+            <div class="hint">暂无占位符，请先在右侧新建。</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-split__main">
+      <div class="card u-pad-12">
+        <div class="section-toolbar">
+          <button type="button" class="btn btn-primary btn-sm" id="tab-btn-new">新建占位符</button>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="tab-btn-lib">公式库</button>
+        </div>
+
+        <div id="tab-new" class="u-mt-16">
+          <form id="placeholder-form" method="post" action="{{ url_for('admin_placeholder_save') }}">
+            <div class="grid-form u-mt-12">
+              <label>占位符名称（不含花括号）<input name="placeholder_name" id="placeholder_name" required value=""></label>
+              <label>公式文本<textarea name="formula_text" id="formula_text" rows="6" placeholder="使用 {字段名称} 引用字段，例如：&quot;由&quot; + {最终供方} + &quot;供货的&quot;"></textarea></label>
+            </div>
+
+            <div class="actions-row u-mt-16">
+              <button type="submit" class="btn btn-primary">保存占位符</button>
+              <button type="button" class="btn btn-outline-primary" id="btn-clear">清空</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="tab-lib" class="u-mt-16" style="display:none;">
+          <h3 class="u-mb-12">公式库（点击复制）</h3>
+          <div class="hint u-mb-12">
+            字段引用格式为 <code>{字段名称}</code>。
+          </div>
+
+          <div class="ph-list">
+            <div class="card u-pad-12">
+              <div class="section-toolbar__title u-mb-8">字符串组合</div>
+              <div class="hint u-mb-8">示例：<code>&quot;由&quot; + {最终供方} + &quot;供货的&quot; + {采购品名称}</code></div>
+              <button type="button" class="btn btn-outline-primary btn-sm" data-insert-snippet="&quot;由&quot; + {最终供方} + &quot;供货的&quot; + {采购品名称}" data-focus-target="formula_text">复制</button>
+            </div>
+
+            <div class="card u-pad-12">
+              <div class="section-toolbar__title u-mb-8">IF(条件, 值1, 值2)</div>
+              <div class="hint u-mb-8">示例：<code>IF({合同额} &gt; 100, "大额合同", "普通合同")</code></div>
+              <button type="button" class="btn btn-outline-primary btn-sm" data-insert-snippet="IF({合同额} > 100, &quot;大额合同&quot;, &quot;普通合同&quot;)" data-focus-target="formula_text">复制</button>
+            </div>
+
+            <div class="card u-pad-12">
+              <div class="section-toolbar__title u-mb-8">SUM/AVG/MAX/MIN</div>
+              <div class="hint u-mb-8">例如：<code>SUM({采购数量}, {历史用量})</code></div>
+              <button type="button" class="btn btn-outline-primary btn-sm" data-insert-snippet="SUM({采购数量}, {历史用量})" data-focus-target="formula_text">复制 SUM</button>
+              <button type="button" class="btn btn-outline-primary btn-sm" data-insert-snippet="AVG({采购数量}, {历史用量})" data-focus-target="formula_text">复制 AVG</button>
+            </div>
+
+            <div class="card u-pad-12">
+              <div class="section-toolbar__title u-mb-8">ROUND(数值, 小数位数)</div>
+              <div class="hint u-mb-8">例如：<code>ROUND({审定价}, 2)</code></div>
+              <button type="button" class="btn btn-outline-primary btn-sm" data-insert-snippet="ROUND({审定价}, 2)" data-focus-target="formula_text">复制</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="page-link-row"><a href="{{ url_for('admin_home') }}">返回库管理</a></p>
+    </div>
+
+    <div class="admin-split__right">
+      <div class="card u-pad-12" style="position: sticky; top: 1rem;">
+        <div class="section-toolbar">
+          <h3 class="u-mb-8">详情页字段（可复制）</h3>
+          <span class="hint">双击字段或点“复制”，复制可直接使用的占位符（如 <code>{sl}</code>、<code>{sl[]}</code>）。</span>
+        </div>
+        <div class="ph-scroll">
+          {% for g in field_catalog %}
+          <details open class="card u-pad-12">
+            <summary class="section-toolbar__title">{{ g.group }}</summary>
+            <div class="ph-fields">
+              {% for f in g.fields %}
+              <div class="ph-field-row">
+                <div class="ph-field-meta">
+                  <div class="ph-field" data-field-name="{{ f.key }}">{{ f.name }}</div>
+                  <div class="hint ph-field-key">{{ f.key }}</div>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-insert-field="{{ f.key }}" data-focus-target="formula_text">复制</button>
+              </div>
+              {% endfor %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    function setTab(tab) {
+      var isNew = tab === "new";
+      document.getElementById("tab-new").style.display = isNew ? "block" : "none";
+      document.getElementById("tab-lib").style.display = isNew ? "none" : "block";
+      document.getElementById("tab-btn-new").className = isNew
+        ? "btn btn-primary btn-sm"
+        : "btn btn-outline-primary btn-sm";
+      document.getElementById("tab-btn-lib").className = isNew
+        ? "btn btn-outline-primary btn-sm"
+        : "btn btn-primary btn-sm";
+    }
+    document.getElementById("tab-btn-new").addEventListener("click", function () { setTab("new"); });
+    document.getElementById("tab-btn-lib").addEventListener("click", function () { setTab("lib"); });
+    setTab("new");
+
+    function copyText(text) {
+      if (!text) return;
+      function fallbackCopy(t) {
+        var ta = document.createElement("textarea");
+        ta.value = t;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+      } else {
+        fallbackCopy(text);
+      }
+      if (typeof showToast === "function") showToast("已复制： " + text);
+    }
+    document.querySelectorAll("[data-insert-snippet]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var snippet = btn.getAttribute("data-insert-snippet") || "";
+        copyText(snippet);
+      });
+    });
+
+    // 复制字段引用：{字段名称}
+    document.querySelectorAll("[data-insert-field]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var name = btn.getAttribute("data-insert-field") || "";
+        if (!name) return;
+        copyText("{" + name + "}");
+      });
+    });
+
+    // 双击字段名称也可复制
+    document.querySelectorAll(".ph-field[data-field-name]").forEach(function (el) {
+      el.addEventListener("dblclick", function () {
+        var name = el.getAttribute("data-field-name") || "";
+        if (!name) return;
+        copyText("{" + name + "}");
+      });
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", function () {
+      document.getElementById("placeholder_name").value = "";
+      document.getElementById("formula_text").value = "";
+    });
+
+    function bindListButtons() {
+      document.querySelectorAll("#placeholder-list button[data-name]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.getElementById("placeholder_name").value = b.getAttribute("data-name") || "";
+          document.getElementById("formula_text").value = b.getAttribute("data-formula") || "";
+          document.getElementById("placeholder_name").focus();
+          setTab("new");
+        });
+      });
+    }
+    bindListButtons();
+
+    // 搜索过滤（前端）
+    var search = document.getElementById("ph-search");
+    search.addEventListener("input", function () {
+      var q = (search.value || "").trim().toLowerCase();
+      document.querySelectorAll("#placeholder-list button[data-name]").forEach(function (b) {
+        var name = (b.getAttribute("data-name") || "").toLowerCase();
+        b.style.display = (!q || name.indexOf(q) >= 0) ? "" : "none";
+      });
+    });
+
+    // AJAX 保存
+    var form = document.getElementById("placeholder-form");
+    if (typeof ajaxSubmitForm === "function") {
+      ajaxSubmitForm(form, {
+        onSuccess: function (j) {
+          var list = document.getElementById("placeholder-list");
+          list.innerHTML = "";
+          if (!j.placeholders || !j.placeholders.length) {
+            var div = document.createElement("div");
+            div.className = "hint";
+            div.textContent = "暂无占位符，请先在右侧新建。";
+            list.appendChild(div);
+            return;
+          }
+          j.placeholders.forEach(function (p) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-outline-primary btn-sm";
+            btn.style.textAlign = "left";
+            btn.setAttribute("data-name", p.placeholder_name);
+            btn.setAttribute("data-formula", p.formula_text || "");
+            btn.textContent = p.placeholder_name;
+            btn.addEventListener("click", function () {
+              document.getElementById("placeholder_name").value = p.placeholder_name || "";
+              document.getElementById("formula_text").value = p.formula_text || "";
+              document.getElementById("placeholder_name").focus();
+              setTab("new");
+            });
+            list.appendChild(btn);
+          });
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}
+

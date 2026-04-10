@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}首页 - 采购管理系统{% endblock %}
+{% block content %}
+<div class="app-page app-page--home">
+  <div class="page-header">
+    <h1 class="page-title">采购项目列表</h1>
+    <p class="page-subtitle">按采购品名称、状态和排序快速定位项目，并在列表中查看当前业务进度。</p>
+  </div>
+<div class="card section">
+  <div class="toolbar">
+    <form class="toolbar__group" method="get" action="{{ url_for('index') }}" role="search">
+      <span class="toolbar__label">搜索</span>
+      <div class="input-group input-group-sm toolbar__input">
+        <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="按采购品名称搜索…" aria-label="按采购品名称搜索">
+        <input type="hidden" name="project_code" value="{{ project_code or '' }}">
+        <input type="hidden" name="status" value="{{ status or '' }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="order" value="{{ order }}">
+        <input type="hidden" name="page" value="1">
+        <button type="submit" class="btn btn-outline-primary">搜索</button>
+      </div>
+    </form>
+    <form class="toolbar__group" method="get" action="{{ url_for('index') }}">
+      <span class="toolbar__label">状态</span>
+      <input type="hidden" name="q" value="{{ q }}">
+      <input type="hidden" name="project_code" value="{{ project_code or '' }}">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input type="hidden" name="order" value="{{ order }}">
+      <input type="hidden" name="page" value="1">
+      <select class="form-select form-select-sm toolbar__select" name="status" onchange="this.form.submit()" aria-label="按状态筛选">
+        <option value="" {% if not status %}selected{% endif %}>全部状态</option>
+        <optgroup label="挂网">
+          <option value="挂网中" {% if status=='挂网中' %}selected{% endif %}>挂网中</option>
+          <option value="挂网结束" {% if status=='挂网结束' %}selected{% endif %}>挂网结束</option>
+        </optgroup>
+        <optgroup label="采购">
+          <option value="采购申请中" {% if status=='采购申请中' %}selected{% endif %}>采购申请中</option>
+        </optgroup>
+        <optgroup label="合同">
+          <option value="合同已签" {% if status=='合同已签' %}selected{% endif %}>合同已签</option>
+        </optgroup>
+        <optgroup label="验收">
+          <option value="完成源地验收" {% if status=='完成源地验收' %}selected{% endif %}>完成源地验收</option>
+          <option value="完成到货验收" {% if status=='完成到货验收' %}selected{% endif %}>完成到货验收</option>
+          <option value="完成入所验收" {% if status=='完成入所验收' %}selected{% endif %}>完成入所验收</option>
+          <option value="完成安装调试验收" {% if status=='完成安装调试验收' %}selected{% endif %}>完成安装调试验收</option>
+          <option value="完成质保验收" {% if status=='完成质保验收' %}selected{% endif %}>完成质保验收</option>
+        </optgroup>
+        <optgroup label="结算 / 付款">
+          <option value="完成工程结算" {% if status=='完成工程结算' %}selected{% endif %}>完成工程结算</option>
+          <option value="完成支付" {% if status=='完成支付' %}selected{% endif %}>完成支付</option>
+        </optgroup>
+        <optgroup label="完成">
+          <option value="完成" {% if status=='完成' %}selected{% endif %}>完成</option>
+        </optgroup>
+      </select>
+      {% if status %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('index', q=q, project_code=project_code, sort=sort, order=order, page=1) }}">显示全部</a>
+      {% endif %}
+    </form>
+    <div class="toolbar__group">
+      <span class="toolbar__label">排序</span>
+      <div class="btn-group btn-group-sm" role="group" aria-label="列表排序">
+        <a class="btn {% if sort=='seq' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{{ url_for('index', q=q, project_code=project_code, status=status, sort='seq', order=('desc' if sort=='seq' and order=='asc' else 'asc'), page=1) }}">序号{% if sort=='seq' %}{% if order=='asc' %}↑{% else %}↓{% endif %}{% endif %}</a>
+        <a class="btn {% if sort=='contract_date' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{{ url_for('index', q=q, project_code=project_code, status=status, sort='contract_date', order=('desc' if sort=='contract_date' and order=='asc' else 'asc'), page=1) }}">合同签订日期{% if sort=='contract_date' %}{% if order=='asc' %}↑{% else %}↓{% endif %}{% endif %}</a>
+      </div>
+      {% if project_code %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('index', q=q, status=status, sort=sort, order=order, page=1) }}">清除项目过滤</a>
+      {% endif %}
+    </div>
+    <div class="toolbar__spacer"></div>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('project_new') }}">新建</a>
+  </div>
+
+<table class="table home-project-table">
+  <colgroup>
+    <col class="col-seq">
+    <col class="col-code">
+    <col class="col-name">
+    <col class="col-date">
+    <col class="col-amount">
+    <col class="col-supplier">
+    <col class="col-unit">
+    <col class="col-qty">
+    <col class="col-status">
+    <col class="col-op">
+  </colgroup>
+  <thead>
+    <tr>
+      <th class="text-center">序号</th>
+      <th>项目代号</th>
+      <th>采购品名称</th>
+      <th>合同签订日期</th>
+      <th>合同额</th>
+      <th>最终供方</th>
+      <th>单位</th>
+      <th>数量</th>
+      <th class="text-center">状态</th>
+      <th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in projects %}
+    <tr>
+      <td class="text-center">{{ (page - 1) * per_page + loop.index }}</td>
+      <td><a href="{{ url_for('index', q=q, sort=sort, order=order, status=status, project_code=p.project_code, page=1) }}">{{ p.project_code }}</a></td>
+      <td><a href="{{ url_for('project_view', pid=p.id) }}">{{ p.purchase_item_name }}</a></td>
+      <td>{{ p.contract_sign_date or '—' }}</td>
+      <td>{{ p.contract_amount if p.contract_amount is not none else '—' }}</td>
+      <td>{{ p.final_supplier_name or '—' }}</td>
+      <td>{{ p.unit or '—' }}</td>
+      <td>{{ p.quantity if p.quantity is not none else '—' }}</td>
+      <td class="text-center home-col-status">
+        {% set st = p.status or '' %}
+        {% set st_cls = 'status-pill--el-default' %}
+        {% if st == '挂网中' %}
+          {% set st_cls = 'status-pill--el-info' %}
+        {% elif st == '挂网结束' %}
+          {% set st_cls = 'status-pill--el-warning' %}
+        {% elif st == '合同已签' %}
+          {% set st_cls = 'status-pill--el-success' %}
+        {% endif %}
+        <span class="status-pill {{ st_cls }}">{{ p.status }}</span>
+      </td>
+      <td class="home-col-op"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('project_detail', pid=p.id) }}">编辑</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="10" class="empty">暂无数据</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="surface-card surface-card--padded d-flex align-items-center justify-content-between home-pager-card">
+  <div class="text-muted">
+    共 {{ total }} 条，第 {{ page }} / {{ total_pages }} 页
+  </div>
+  <div class="btn-group" role="group" aria-label="分页">
+    <a class="btn btn-sm btn-outline-primary {% if page <= 1 %}disabled{% endif %}"
+       href="{{ url_for('index', q=q, project_code=project_code, status=status, sort=sort, order=order, page=(page-1)) }}">上一页</a>
+    <a class="btn btn-sm btn-outline-primary {% if page >= total_pages %}disabled{% endif %}"
+       href="{{ url_for('index', q=q, project_code=project_code, status=status, sort=sort, order=order, page=(page+1)) }}">下一页</a>
+  </div>
+</div>
+</div>
+</div>
+{% endblock %}

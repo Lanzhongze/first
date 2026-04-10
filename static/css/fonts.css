@@ -1,0 +1,26 @@
+/* Font files are optional in this project.
+   Use local installed Chinese fonts to avoid 404 requests. */
+@font-face {
+  font-family: "Source Han Sans SC";
+  src: local("Source Han Sans SC"), local("Noto Sans CJK SC"), local("Microsoft YaHei");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Han Sans SC";
+  src: local("Source Han Sans SC Medium"), local("Noto Sans CJK SC Medium"), local("Microsoft YaHei");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Han Sans SC";
+  src: local("Source Han Sans SC Bold"), local("Noto Sans CJK SC Bold"), local("Microsoft YaHei Bold");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+

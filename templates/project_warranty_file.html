@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ meta.title }} — {{ proj.project_code }}{% endblock %}
+{% block content %}
+<div class="detail-layout">
+  <aside class="side-nav">
+    <div class="side-title">文件</div>
+    {% set file_q = '?from=' + (file_nav_from or 'tender') + ('&ro=1' if file_readonly else '') %}
+    {% set cur_kind = 'warranty' %}
+    {% set items = [
+      ('tech', '技术协议', proj.tech_agreement),
+      ('warranty', '质保协议', proj.warranty_agreement),
+      ('safety', '安全协议', proj.safety_agreement),
+      ('security', '保密协议', proj.security_agreement),
+      ('criteria', '验收准则', proj.criteria_agreement),
+    ] %}
+    {% for k, label, enabled in items %}
+      {% if enabled or k == cur_kind %}
+        <a class="side-nav-file-item {% if k == cur_kind %}active{% endif %}" href="{{ url_for('project_file_detail', pid=proj.id, kind=k) }}{{ file_q }}"><i class="bi bi-file-earmark"></i> {{ label }}</a>
+      {% else %}
+        <span class="side-nav-file-item is-disabled {% if k == cur_kind %}active{% endif %}"><i class="bi bi-file-earmark"></i> {{ label }}</span>
+      {% endif %}
+    {% endfor %}
+  </aside>
+  <div class="detail-main{% if file_readonly %} is-readonly{% endif %}">
+    {% set hero_name = (purchase_items_list[0].purchase_item_name
+      if purchase_items_list and purchase_items_list[0] and purchase_items_list[0].purchase_item_name
+      else (proj.purchase_item_name or '')) %}
+    {% set parent_tab_name = '合同管理' if (file_nav_from == 'contract') else '挂网管理' %}
+    <div class="detail-purchase-hero detail-purchase-hero--compact" aria-label="页面导航">
+      <div class="detail-purchase-hero__row-main">
+        <div class="detail-purchase-hero__title-line">
+          <span class="detail-purchase-hero__title-main{% if not hero_name %} is-placeholder{% endif %}" id="detail-purchase-item-display">
+            {% if hero_name %}
+              {{ hero_name }}
+            {% else %}
+              （未填写采购品名称）
+            {% endif %}
+          </span>
+          <span class="detail-purchase-hero__breadcrumb-sep">›</span>
+          <a class="detail-purchase-hero__tab-name detail-purchase-hero__tab-link" href="{{ url_for(detail_ep, pid=proj.id, tab=file_return_tab) }}">{{ parent_tab_name }}</a>
+          <span class="detail-purchase-hero__breadcrumb-sep">›</span>
+          <span class="detail-purchase-hero__tab-name">{{ meta.title }}</span>
+        </div>
+      </div>
+    </div>
+    <p class="hint">项目代号：{{ proj.project_code }} · 与「保存质保协议」及生产过程见证的同步规则与原先合同页内表单一致。</p>
+    {% if file_readonly %}
+    <p class="hint">当前为只读浏览。</p>
+    {% endif %}
+
+    <form id="warranty-protocol-form" class="form grid-form" method="post" action="{{ url_for('save_warranty_protocol', pid=proj.id) }}">
+      <input type="hidden" name="save_from" value="file">
+      <input type="hidden" name="file_nav_from" value="{{ file_nav_from }}">
+      <div class="warranty-inline-row">
+        <label>质保开始节点
+          <select name="warranty_start_node">
+            <option value="">—</option>
+            <option value="入所验收" {% if proj.warranty_start_node=='入所验收' %}selected{% endif %}>入所验收</option>
+            <option value="安装调试验收" {% if proj.warranty_start_node=='安装调试验收' %}selected{% endif %}>安装调试验收</option>
+          </select>
+        </label>
+        <label>质保期限（年） <input name="warranty_years" type="number" step="any" value="{{ proj.warranty_years or '' }}"></label>
+      </div>
+      <h4 class="qc-detail-heading">质量控制点明细</h4>
+      <table class="table table-striped table-bordered align-middle qc-points-table" id="qc-points-table">
+        <thead>
+          <tr>
+            <th style="width:4rem;">序号</th>
+            <th style="width:11.25rem;">零部件图号</th>
+            <th style="width:11.25rem;">零部件名称</th>
+            <th style="width:5rem;">数量</th>
+            <th style="width:7rem;">质量特性</th>
+            <th style="width:11.25rem;">控制内容</th>
+            <th style="width:6rem;">控制方式</th>
+            <th style="width:4rem;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="qc-points-tbody">
+          {% for row in qc_points_list %}
+          <tr class="qc-point-row">
+            <td class="mono qc-seq">{{ loop.index }}</td>
+            <td><input type="text" name="qc_drawing_no" value="{{ row.drawing_no or '' }}" placeholder="图号"></td>
+            <td><input type="text" name="qc_part_name" value="{{ row.part_name or '' }}" placeholder="名称"></td>
+            <td><input type="text" name="qc_quantity" class="qc-qty-input" value="{{ row.quantity or '' }}" placeholder="数量"></td>
+            <td>
+              <select name="qc_quality_level" class="qc-quality-select">
+                <option value="关键" {% if (row.quality_level or '一般') == '关键' %}selected{% endif %}>关键</option>
+                <option value="重要" {% if (row.quality_level or '一般') == '重要' %}selected{% endif %}>重要</option>
+                <option value="一般" {% if (row.quality_level or '一般') == '一般' %}selected{% endif %}>一般</option>
+              </select>
+            </td>
+            <td><input type="text" name="qc_control_content" value="{{ row.control_content or '' }}" placeholder="控制内容"></td>
+            <td>
+              <select name="qc_control_mode" class="qc-mode-select">
+                <option value="H" {% if (row.control_mode or 'R') == 'H' %}selected{% endif %}>H</option>
+                <option value="W" {% if (row.control_mode or 'R') == 'W' %}selected{% endif %}>W</option>
+                <option value="R" {% if (row.control_mode or 'R') == 'R' %}selected{% endif %}>R</option>
+              </select>
+            </td>
+            <td class="qc-op-cell">
+              {% if not file_readonly %}
+              <button type="button" class="btn btn-sm qc-op-btn js-qc-op-add" aria-label="新增" title="新增">+</button>
+              <button type="button" class="btn btn-sm qc-op-btn js-qc-op-remove" aria-label="删除" title="删除">-</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <template id="qc-row-template">
+        <tr class="qc-point-row">
+          <td class="mono qc-seq">0</td>
+          <td><input type="text" name="qc_drawing_no" value="" placeholder="图号"></td>
+          <td><input type="text" name="qc_part_name" value="" placeholder="名称"></td>
+          <td><input type="text" name="qc_quantity" class="qc-qty-input" value="" placeholder="数量"></td>
+          <td>
+            <select name="qc_quality_level" class="qc-quality-select">
+              <option value="关键">关键</option>
+              <option value="重要">重要</option>
+              <option value="一般" selected>一般</option>
+            </select>
+          </td>
+          <td><input type="text" name="qc_control_content" value="" placeholder="控制内容"></td>
+          <td>
+            <select name="qc_control_mode" class="qc-mode-select">
+              <option value="H">H</option>
+              <option value="W">W</option>
+              <option value="R" selected>R</option>
+            </select>
+          </td>
+          <td class="qc-op-cell">
+            {% if not file_readonly %}
+            <button type="button" class="btn btn-sm qc-op-btn js-qc-op-add" aria-label="新增" title="新增">+</button>
+            <button type="button" class="btn btn-sm qc-op-btn js-qc-op-remove" aria-label="删除" title="删除">-</button>
+            {% endif %}
+          </td>
+        </tr>
+      </template>
+      {% if not file_readonly %}
+      <p class="hint warranty-save-wrap">
+        <button type="submit" class="btn btn-primary">保存质保协议</button>
+      </p>
+      {% endif %}
+    </form>
+
+    {% if not file_readonly %}
+    <script>
+    (function () {
+      var qctbody = document.getElementById("qc-points-tbody");
+      var qctpl = document.getElementById("qc-row-template");
+      function qcReseq() {
+        if (!qctbody) return;
+        qctbody.querySelectorAll(".qc-seq").forEach(function (td, idx) {
+          td.textContent = String(idx + 1);
+        });
+      }
+      function qcInsertAfter(afterTr) {
+        if (!qctpl || !qctbody) return;
+        var frag = qctpl.content.cloneNode(true);
+        var tr = frag.querySelector("tr");
+        if (afterTr && afterTr.parentNode === qctbody) {
+          afterTr.insertAdjacentElement("afterend", tr);
+        } else {
+          qctbody.appendChild(tr);
+        }
+        qcReseq();
+      }
+      if (qctbody) {
+        qctbody.addEventListener("click", function (e) {
+          var target = e.target;
+          if (!target || !(target instanceof Element)) return;
+          if (target.closest(".js-qc-op-add")) {
+            var trAdd = target.closest(".qc-point-row");
+            qcInsertAfter(trAdd);
+            return;
+          }
+          if (target.closest(".js-qc-op-remove")) {
+            var trRm = target.closest(".qc-point-row");
+            if (!trRm) return;
+            var rows = qctbody.querySelectorAll(".qc-point-row");
+            if (rows.length <= 1) return;
+            trRm.remove();
+            qcReseq();
+          }
+        });
+      }
+      qcReseq();
+    })();
+    </script>
+    <script>
+    (function () {
+      if (typeof ajaxSubmitForm !== "function") return;
+      var wf = document.getElementById("warranty-protocol-form");
+      if (wf) {
+        ajaxSubmitForm(wf, {
+          onSuccess: function () { showToast("保存成功"); }
+        });
+      }
+    })();
+    </script>
+    {% endif %}
+
+    {% if file_readonly %}
+    <script>
+    (function () {
+      var root = document.querySelector(".detail-main.is-readonly");
+      if (!root) return;
+      root.querySelectorAll("input, select, textarea").forEach(function (el) {
+        el.disabled = true;
+        el.readOnly = true;
+      });
+      root.querySelectorAll("button").forEach(function (el) {
+        el.style.display = "none";
+      });
+      root.querySelectorAll("form").forEach(function (f) {
+        f.addEventListener("submit", function (e) { e.preventDefault(); });
+      });
+    })();
+    </script>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

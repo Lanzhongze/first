@@ -1,0 +1,1600 @@
+{% extends "base.html" %}
+{% set detail_ep = 'project_view' if readonly else 'project_detail' %}
+{% block title %}项目 {{ proj.project_code }}{% if readonly %}（只读）{% endif %}{% endblock %}
+{% block content %}
+<div class="detail-layout">
+  <div class="detail-main{% if readonly %} is-readonly{% endif %}" data-purchase-title="{{ (purchase_items_list[0].purchase_item_name if purchase_items_list and purchase_items_list[0] and purchase_items_list[0].purchase_item_name else '（未填写采购品名称）') }}">
+    <nav id="project-header-nav" class="side-nav side-nav--header" aria-label="目录">
+      <a href="{{ url_for(detail_ep, pid=proj.id, tab='tender') }}" class="{% if tab=='tender' %}active{% endif %}"><i class="bi bi-globe2"></i> 挂网管理</a>
+      <a href="{{ url_for(detail_ep, pid=proj.id, tab='contract') }}" class="{% if tab=='contract' %}active{% endif %}"><i class="bi bi-file-earmark-text"></i> 合同管理</a>
+      <a href="{{ url_for(detail_ep, pid=proj.id, tab='witness') }}" class="{% if tab=='witness' %}active{% endif %}"><i class="bi bi-eye"></i> 过程见证</a>
+      <a href="{{ url_for(detail_ep, pid=proj.id, tab='acceptance') }}" class="{% if tab=='acceptance' %}active{% endif %}"><i class="bi bi-check2-circle"></i> 验收管理</a>
+      <a href="{{ url_for(detail_ep, pid=proj.id, tab='payment') }}" class="{% if tab=='payment' %}active{% endif %}"><i class="bi bi-cash-coin"></i> 付款管理</a>
+    </nav>
+
+    {% if tab == 'tender' %}
+    {% if readonly %}
+    <div class="readonly-banner">
+      <span>当前为<strong>只读</strong>浏览。</span>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('project_detail', pid=proj.id, tab=tab) }}">进入编辑</a>
+    </div>
+    {% endif %}
+    <form id="tender-form" class="form grid-form" method="post" action="{{ url_for('save_tender', pid=proj.id) }}">
+      <h3 id="sec-basic-info" class="section-heading">基本信息</h3>
+      <fieldset>
+        <label>项目代号
+          <input name="project_code" list="project-code-options" required value="{{ proj.project_code }}" placeholder="输入或选择项目代号">
+          <datalist id="project-code-options">
+            {% for it in project_codes %}
+            <option value="{{ it.project_code }}" label="{{ it.project_name or '' }}">{{ it.project_code }}</option>
+            {% endfor %}
+          </datalist>
+        </label>
+        <div class="purchase-items-editor" id="purchase-items-editor">
+          <div class="purchase-items-list" id="purchase-items-list">
+            {% for it in purchase_items_list %}
+            <div class="purchase-item-group" data-idx="{{ loop.index0 }}">
+              <div class="purchase-item-group__title">
+                <span>采购品 {{ loop.index }}</span>
+                <button type="button" class="btn-delete-purchase-item-inline" aria-label="删除采购品" title="删除采购品">
+                  <i class="bi bi-dash-lg"></i>
+                </button>
+              </div>
+              <div class="purchase-item-fields">
+                <label>采购品名称
+                  <input name="purchase_item_name" {% if loop.first %}required{% endif %} value="{{ it.purchase_item_name or '' }}">
+                </label>
+                <label>型号规格
+                  <input name="model_spec" value="{{ it.model_spec or '' }}">
+                </label>
+                <label>单位
+                  <input name="unit" value="{{ it.unit or '' }}">
+                </label>
+                <label>数量
+                  <input name="quantity" type="number" step="any" value="{{ it.quantity if it.quantity is not none else '' }}">
+                </label>
+                <label class="purchase-date-label">交付日期
+                  <div class="date-input-with-picker">
+                    <input
+                      name="delivery_date"
+                      type="text"
+                      id="delivery_date_text_detail_{{ loop.index0 }}"
+                      value="{{ it.delivery_date or '' }}"
+                      placeholder="例如：2026-04-01 / 2026.4 / 合同签订后30日"
+                    >
+                    <input id="delivery_date_picker_detail_{{ loop.index0 }}" type="date" class="u-hidden">
+                    <button type="button" class="date-picker-inline-btn" data-open-picker="delivery_date_picker_detail_{{ loop.index0 }}" data-set-target="delivery_date_text_detail_{{ loop.index0 }}" aria-label="选择日期" title="选择日期">
+                      <i class="bi bi-calendar3"></i>
+                    </button>
+                  </div>
+                </label>
+              </div>
+              <div class="actions-row">
+                <button type="button" class="btn btn-outline-primary btn-sm btn-add-purchase-item-inline purchase-item-add-btn" aria-label="新增采购品" title="新增采购品">
+                  <i class="bi bi-plus-circle"></i><span>新增采购品</span>
+                </button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <template id="purchase-item-template">
+          <div class="purchase-item-group" data-idx="__INDEX__">
+            <div class="purchase-item-group__title">
+              <span>采购品 __NUM__</span>
+            </div>
+            <div class="purchase-item-fields">
+              <label>采购品名称
+                <input name="purchase_item_name" value="">
+              </label>
+              <label>型号规格
+                <input name="model_spec" value="">
+              </label>
+              <label>单位
+                <input name="unit" value="">
+              </label>
+              <label>数量
+                <input name="quantity" type="number" step="any" value="">
+              </label>
+              <label class="purchase-date-label">交付日期
+                <div class="date-input-with-picker">
+                  <input
+                    name="delivery_date"
+                    type="text"
+                    id="delivery_date_text_detail___INDEX__"
+                    value=""
+                    placeholder="例如：2026-04-01 / 2026.4 / 合同签订后30日"
+                  >
+                  <input id="delivery_date_picker_detail___INDEX__" type="date" class="u-hidden">
+                  <button type="button" class="date-picker-inline-btn" data-open-picker="delivery_date_picker_detail___INDEX__" data-set-target="delivery_date_text_detail___INDEX__" aria-label="选择日期" title="选择日期">
+                    <i class="bi bi-calendar3"></i>
+                  </button>
+                </div>
+              </label>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-outline-primary btn-sm btn-add-purchase-item-inline purchase-item-add-btn" aria-label="新增采购品" title="新增采购品">
+                <i class="bi bi-plus-circle"></i><span>新增采购品</span>
+              </button>
+            </div>
+          </div>
+        </template>
+        <div class="category-exec-row">
+          <label>采购类别
+            <select name="category">
+              <option value="外购" {% if proj.category=='外购' %}selected{% endif %}>外购</option>
+              <option value="外包" {% if proj.category=='外包' %}selected{% endif %}>外包</option>
+            </select>
+          </label>
+          <label>执行方式
+            <select name="exec_mode">
+              <option value="合同" {% if proj.exec_mode=='合同' %}selected{% endif %}>合同</option>
+              <option value="非合同" {% if proj.exec_mode=='非合同' %}selected{% endif %}>非合同</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+      <h3 id="sec-agreement" class="section-heading">文件</h3>
+      <fieldset>
+        <div class="acceptance-mode">
+          <div class="chk-row">
+            <div class="js-file-name-row" data-radio-name="tech_agreement">
+              <span class="file-name-slot {% if proj.tech_agreement %}is-yes{% endif %}">
+                <a href="{{ url_for('project_file_detail', pid=proj.id, kind='tech') }}{% if readonly %}?ro=1{% endif %}" class="file-detail-link">技术协议</a>
+                <span class="file-name-static">技术协议</span>
+              </span>：
+              <label class="chk"><input type="radio" name="tech_agreement" value="1" {% if proj.tech_agreement %}checked{% endif %}> 有</label>
+              <label class="chk"><input type="radio" name="tech_agreement" value="0" {% if not proj.tech_agreement %}checked{% endif %}> 无</label>
+            </div>
+            <div class="js-file-name-row" data-radio-name="warranty_agreement">
+              <span class="file-name-slot {% if proj.warranty_agreement %}is-yes{% endif %}">
+                <a href="{{ url_for('project_file_detail', pid=proj.id, kind='warranty') }}{% if readonly %}?ro=1{% endif %}" class="file-detail-link">质保协议</a>
+                <span class="file-name-static">质保协议</span>
+              </span>：
+              <label class="chk"><input type="radio" name="warranty_agreement" value="1" {% if proj.warranty_agreement %}checked{% endif %}> 有</label>
+              <label class="chk"><input type="radio" name="warranty_agreement" value="0" {% if not proj.warranty_agreement %}checked{% endif %}> 无</label>
+            </div>
+            <div class="js-file-name-row" data-radio-name="safety_agreement">
+              <span class="file-name-slot {% if proj.safety_agreement %}is-yes{% endif %}">
+                <a href="{{ url_for('project_file_detail', pid=proj.id, kind='safety') }}{% if readonly %}?ro=1{% endif %}" class="file-detail-link">安全协议</a>
+                <span class="file-name-static">安全协议</span>
+              </span>：
+              <label class="chk"><input type="radio" name="safety_agreement" value="1" {% if proj.safety_agreement %}checked{% endif %}> 有</label>
+              <label class="chk"><input type="radio" name="safety_agreement" value="0" {% if not proj.safety_agreement %}checked{% endif %}> 无</label>
+            </div>
+            <div class="js-file-name-row" data-radio-name="security_agreement">
+              <span class="file-name-slot {% if proj.security_agreement %}is-yes{% endif %}">
+                <a href="{{ url_for('project_file_detail', pid=proj.id, kind='security') }}{% if readonly %}?ro=1{% endif %}" class="file-detail-link">保密协议</a>
+                <span class="file-name-static">保密协议</span>
+              </span>：
+              <label class="chk"><input type="radio" name="security_agreement" value="1" {% if proj.security_agreement %}checked{% endif %}> 有</label>
+              <label class="chk"><input type="radio" name="security_agreement" value="0" {% if not proj.security_agreement %}checked{% endif %}> 无</label>
+            </div>
+            <div class="js-file-name-row" data-radio-name="criteria_agreement">
+              <span class="file-name-slot {% if proj.criteria_agreement %}is-yes{% endif %}">
+                <a href="{{ url_for('project_file_detail', pid=proj.id, kind='criteria') }}{% if readonly %}?ro=1{% endif %}" class="file-detail-link">验收准则</a>
+                <span class="file-name-static">验收准则</span>
+              </span>：
+              <label class="chk"><input type="radio" name="criteria_agreement" value="1" {% if proj.criteria_agreement %}checked{% endif %}> 有</label>
+              <label class="chk"><input type="radio" name="criteria_agreement" value="0" {% if not proj.criteria_agreement %}checked{% endif %}> 无</label>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      <h3 id="sec-plan-tender" class="section-heading">挂网信息</h3>
+      <fieldset>
+        <div class="tender-plan-row">
+          <label>采购计划总表序号 <input name="plan_table_no" value="{{ proj.plan_table_no or '' }}"></label>
+          <label>采购计划金额（万元） <input name="plan_amount_wan" type="number" step="any" value="{{ proj.plan_amount_wan or '' }}"></label>
+        </div>
+        <div class="acceptance-mode">
+          <div class="sub-legend">验收方式</div>
+          <div class="chk-row">
+            <label class="chk"><input type="checkbox" name="flag_pre_site" value="1" {% if proj.flag_pre_site %}checked{% endif %}> 源地验收</label>
+            <label class="chk"><input type="checkbox" name="flag_arrival" value="1" {% if proj.flag_arrival %}checked{% endif %}> 到货验收</label>
+            <label class="chk"><input type="checkbox" name="flag_inbound" value="1" {% if proj.flag_inbound %}checked{% endif %}> 入所验收</label>
+            <label class="chk"><input type="checkbox" name="flag_install" value="1" {% if proj.flag_install %}checked{% endif %}> 安装调试验收</label>
+            <label class="chk"><input type="checkbox" name="flag_warranty" value="1" {% if proj.flag_warranty %}checked{% endif %}> 质保到期验收</label>
+          </div>
+        </div>
+        <div class="tender-plan-row">
+          <label>挂网单编号 <input name="tender_no" value="{{ proj.tender_no or '' }}"></label>
+          <label>挂网结束日期
+            <div class="date-input-with-picker">
+              <input
+                name="tender_end_date"
+                id="tender_end_date_text_detail"
+                type="text"
+                data-loose-date="true"
+                value="{{ proj.tender_end_date or '' }}"
+                placeholder="YYYY-MM-DD / YYYYMMDD / YYYY.M.D"
+              >
+              <input id="tender_end_date_picker_detail" type="date" class="u-hidden">
+              <button type="button" class="date-picker-inline-btn" data-open-picker="tender_end_date_picker_detail" data-set-target="tender_end_date_text_detail" aria-label="选择日期" title="选择日期">
+                <i class="bi bi-calendar3"></i>
+              </button>
+            </div>
+          </label>
+        </div>
+        <div class="tender-plan-row tender-plan-row--risk">
+          <div class="acceptance-mode">
+            <div class="sub-legend">采购风险（多选）</div>
+            <div class="chk-row">
+              <label class="chk"><input type="checkbox" name="risk_text" value="进度风险" {% if '进度风险' in risk_selected %}checked{% endif %}> 进度风险</label>
+              <label class="chk"><input type="checkbox" name="risk_text" value="技术风险" {% if '技术风险' in risk_selected %}checked{% endif %}> 技术风险</label>
+              <label class="chk"><input type="checkbox" name="risk_text" value="质量风险" {% if '质量风险' in risk_selected %}checked{% endif %}> 质量风险</label>
+              <label class="chk"><input type="checkbox" name="risk_text" value="成本风险" {% if '成本风险' in risk_selected %}checked{% endif %}> 成本风险</label>
+            </div>
+          </div>
+          <label>规避措施 <input name="mitigation_text" value="{{ proj.mitigation_text or '提前采购' }}"></label>
+        </div>
+      </fieldset>
+    </form>
+
+    <script>
+      (function () {
+        var editor = document.getElementById("purchase-items-editor");
+        if (!editor) return;
+        var list = document.getElementById("purchase-items-list");
+        var tpl = document.getElementById("purchase-item-template");
+        if (!list || !tpl) return;
+
+        function renumberGroups() {
+          var groups = list.querySelectorAll(".purchase-item-group");
+          groups.forEach(function (group, i) {
+            group.setAttribute("data-idx", String(i));
+            var titleSpan = group.querySelector(".purchase-item-group__title span");
+            if (titleSpan) titleSpan.textContent = "采购品 " + (i + 1);
+          });
+        }
+
+        function addGroup() {
+          var idx = list.querySelectorAll(".purchase-item-group").length;
+          var html = tpl.innerHTML
+            .replace(/__INDEX__/g, String(idx))
+            .replace(/__NUM__/g, String(idx + 1));
+          list.insertAdjacentHTML("beforeend", html);
+          renumberGroups();
+        }
+
+        function showMinItemHint() {
+          if (typeof showToast === "function") {
+            showToast("至少有一个采购品");
+            return;
+          }
+          alert("至少有一个采购品");
+        }
+
+        function removeGroup(group) {
+          if (!group) return;
+          var groups = list.querySelectorAll(".purchase-item-group");
+          if (groups.length <= 1) {
+            showMinItemHint();
+            return;
+          }
+          group.remove();
+          renumberGroups();
+          syncPurchaseTitle();
+        }
+
+        list.addEventListener("click", function (e) {
+          var addBtn = e.target && e.target.closest ? e.target.closest(".btn-add-purchase-item-inline") : null;
+          if (addBtn) {
+            addGroup();
+            return;
+          }
+          var delBtn = e.target && e.target.closest ? e.target.closest(".btn-delete-purchase-item-inline") : null;
+          if (delBtn) removeGroup(delBtn.closest(".purchase-item-group"));
+        });
+
+        function syncPurchaseTitle() {
+          var headerTitle = document.querySelector(".app-shell__header-title");
+          if (!headerTitle) return;
+          var firstInput = list.querySelector('.purchase-item-group input[name="purchase_item_name"]');
+          var v = firstInput ? (firstInput.value || "").trim() : "";
+          headerTitle.textContent = v || "（未填写采购品名称）";
+        }
+        list.addEventListener("input", function (e) {
+          if (e.target && e.target.name === "purchase_item_name") syncPurchaseTitle();
+        });
+        syncPurchaseTitle();
+      })();
+    </script>
+    <script>
+      (function () {
+        var form = document.getElementById("tender-form");
+        if (!form) return;
+        var scrollKey = "project_detail_scroll_y";
+        if (window.sessionStorage) {
+          var savedY = window.sessionStorage.getItem(scrollKey);
+          if (savedY !== null) {
+            window.sessionStorage.removeItem(scrollKey);
+            window.scrollTo(0, Number(savedY) || 0);
+          }
+        }
+        document.addEventListener("change", function (e) {
+          var sel = e.target && e.target.id === "quote_mode_select" ? e.target : null;
+          if (!sel) return;
+          if (window.sessionStorage) {
+            window.sessionStorage.setItem(scrollKey, String(window.scrollY || window.pageYOffset || 0));
+          }
+          form.submit();
+        });
+      })();
+    </script>
+    {% if not readonly %}
+    <script>
+      (function () {
+        function syncFileRow(row) {
+          var name = row.getAttribute("data-radio-name");
+          var slot = row.querySelector(".file-name-slot");
+          if (!slot || !name) return;
+          var checked = row.querySelector('input[name="' + name + '"]:checked');
+          slot.classList.toggle("is-yes", !!(checked && checked.value === "1"));
+        }
+        document.querySelectorAll(".js-file-name-row").forEach(function (row) {
+          syncFileRow(row);
+          row.querySelectorAll('input[type="radio"]').forEach(function (r) {
+            r.addEventListener("change", function () { syncFileRow(row); });
+          });
+        });
+      })();
+    </script>
+    {% endif %}
+
+    {% if quote_mode == '询价' %}
+    <h3 id="sec-tender-result" class="section-heading">挂网结果（供应商报价）</h3>
+    <div class="actions">
+      <label class="mode-switch-row">
+        <span class="hint">采购方式</span>
+        <select id="quote_mode_select" name="quote_mode" form="tender-form" class="select-min-10">
+          <option value="网超" {% if quote_mode == '网超' %}selected{% endif %}>网超</option>
+          <option value="询价" {% if quote_mode == '询价' %}selected{% endif %}>询价</option>
+          <option value="暂定价" {% if quote_mode == '暂定价' %}selected{% endif %}>暂定价</option>
+          <option value="招标" {% if quote_mode == '招标' %}selected{% endif %}>招标</option>
+        </select>
+      </label>
+    </div>
+    <form method="post" action="{{ url_for('save_quotes', pid=proj.id) }}" id="quotes-form">
+      <table class="table table-striped table-bordered align-middle" id="quotes-table">
+        <colgroup>
+          <col style="width:34%">
+          <col style="width:14%">
+          <col style="width:14%">
+          <col style="width:19%">
+          <col style="width:19%">
+        </colgroup>
+        <thead>
+          <tr><th>供方名称</th><th>报价</th><th>联系人</th><th>联系电话</th><th>合格供方编号</th></tr>
+        </thead>
+        <tbody>
+          {% set qlen = quotes|length %}
+          {% set n = qlen if qlen >= 3 else 3 %}
+          {% for i in range(n) %}
+          {% set q = quotes[i] if i < quotes|length else None %}
+          <tr>
+            <td><input name="supplier_name" list="supplier-datalist" value="{{ q.supplier_name if q else '' }}" placeholder="输入名称，库中无则自动建档"></td>
+            <td>
+              <div class="quote-input-with-unit">
+                <input name="quote" type="number" step="any" value="{{ q.quote if q and q.quote is not none else '' }}">
+                <select class="js-quote-unit">
+                  <option value="wan" selected>万元</option>
+                  <option value="yuan">元</option>
+                </select>
+              </div>
+            </td>
+            <td><input name="contact" value="{{ q.contact if q else '' }}"></td>
+            <td><input name="phone" value="{{ q.phone if q else '' }}"></td>
+            <td><input name="qualified_no" value="{{ q.qualified_no if q else '' }}"></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <datalist id="supplier-datalist"></datalist>
+      <p class="hint">推荐/最终供方：保存时若未指定，将按<strong>报价最低</strong>默认设置。也可手动选择：</p>
+      <div class="quotes-supplier-row">
+        <label>推荐供应商 ID
+          <select name="recommended_supplier_id">
+            <option value="">（自动：最低价）</option>
+            {% for q in quotes %}
+            <option value="{{ q.supplier_id }}" {% if proj.recommended_supplier_id == q.supplier_id %}selected{% endif %}>{{ q.supplier_name }} ({{ q.quote }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>最终供方 ID
+          <select name="final_supplier_id">
+            <option value="">（自动：最低价）</option>
+            {% for q in quotes %}
+            <option value="{{ q.supplier_id }}" {% if proj.final_supplier_id == q.supplier_id %}selected{% endif %}>{{ q.supplier_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+    </form>
+    <script>
+    (function () {
+      if (typeof ajaxSubmitForm !== "function") return;
+      var quotesForm = document.getElementById("quotes-form");
+      if (quotesForm) {
+        quotesForm.addEventListener("submit", function () {
+          var rows = quotesForm.querySelectorAll("tbody tr");
+          rows.forEach(function (tr) {
+            var quoteInput = tr.querySelector('input[name="quote"]');
+            var unitSel = tr.querySelector(".js-quote-unit");
+            if (!quoteInput || !unitSel) return;
+            var raw = (quoteInput.value || "").trim();
+            if (!raw) return;
+            var n = Number(raw);
+            if (!Number.isFinite(n)) return;
+            if (unitSel.value === "yuan") {
+              quoteInput.value = String(n / 10000);
+            }
+          });
+        });
+      }
+      fetch("{{ url_for('api_suppliers') }}").then(function (r) { return r.json(); }).then(function (rows) {
+        var dl = document.getElementById("supplier-datalist");
+        var byName = {};
+        rows.forEach(function (x) {
+          var o = document.createElement("option");
+          o.value = x.name;
+          dl.appendChild(o);
+          byName[x.name] = x;
+        });
+
+        // 当供方名称匹配到供应商库条目时，同步填入联系人/联系电话/合格供方编号
+        var supplierInputs = document.querySelectorAll('#quotes-form input[name="supplier_name"]');
+        supplierInputs.forEach(function (inp) {
+          function applyFromSupplierName() {
+            if (!inp) return;
+            var val = (inp.value || "").trim();
+            var row = inp.closest("tr");
+            if (!row) return;
+
+            var contactEl = row.querySelector('input[name="contact"]');
+            var phoneEl = row.querySelector('input[name="phone"]');
+            var qnEl = row.querySelector('input[name="qualified_no"]');
+
+            if (!val || !byName[val]) return;
+            var s = byName[val];
+            if (contactEl) contactEl.value = s.contact || "";
+            if (phoneEl) phoneEl.value = s.phone || "";
+            if (qnEl) qnEl.value = s.qualified_no || "";
+          }
+
+          inp.addEventListener("change", applyFromSupplierName);
+          inp.addEventListener("blur", applyFromSupplierName);
+        });
+
+        // 初始渲染已有值时也尝试填充（例如从数据库回显）
+        supplierInputs.forEach(function (inp) {
+          var evt = new Event("blur");
+          inp.dispatchEvent(evt);
+        });
+      });
+      // tender-form 统一在后面的通用脚本里绑定，避免重复绑定
+      ajaxSubmitForm(quotesForm, {
+        onSuccess: function (j, form) {
+          if (j.quotes && j.quotes.length) {
+            var recSel = form.querySelector('select[name="recommended_supplier_id"]');
+            var finSel = form.querySelector('select[name="final_supplier_id"]');
+            var recId = j.recommended_supplier_id != null ? String(j.recommended_supplier_id) : "";
+            var finId = j.final_supplier_id != null ? String(j.final_supplier_id) : "";
+            recSel.innerHTML = '<option value="">（自动：最低价）</option>';
+            finSel.innerHTML = '<option value="">（自动：最低价）</option>';
+            j.quotes.forEach(function (q) {
+              var sid = String(q.supplier_id);
+              var o1 = document.createElement("option");
+              o1.value = sid;
+              o1.textContent = q.supplier_name + " (" + (q.quote != null ? q.quote : "") + ")";
+              if (sid === recId) o1.selected = true;
+              recSel.appendChild(o1);
+              var o2 = document.createElement("option");
+              o2.value = sid;
+              o2.textContent = q.supplier_name;
+              if (sid === finId) o2.selected = true;
+              finSel.appendChild(o2);
+            });
+          }
+        }
+      });
+    })();
+    </script>
+    {% elif quote_mode == '网超' %}
+    <h3 id="sec-tender-result" class="section-heading">挂网结果（网超）</h3>
+    <div class="actions">
+      <label class="mode-switch-row">
+        <span class="hint">采购方式</span>
+        <select id="quote_mode_select" name="quote_mode" form="tender-form" class="select-min-10">
+          <option value="网超" {% if quote_mode == '网超' %}selected{% endif %}>网超</option>
+          <option value="询价" {% if quote_mode == '询价' %}selected{% endif %}>询价</option>
+          <option value="暂定价" {% if quote_mode == '暂定价' %}selected{% endif %}>暂定价</option>
+          <option value="招标" {% if quote_mode == '招标' %}selected{% endif %}>招标</option>
+        </select>
+      </label>
+    </div>
+    <form method="post" action="{{ url_for('save_ecom', pid=proj.id) }}" id="ecom-form">
+      <table class="table table-striped table-bordered align-middle">
+        <thead>
+          <tr><th>供方名称</th><th>采购品名称</th><th>单价</th><th>合计</th></tr>
+        </thead>
+        <tbody>
+          {% for r in ecom_rows %}
+          <tr>
+            {% if loop.first %}
+            <td rowspan="{{ ecom_rows|length if ecom_rows else 1 }}">
+              <textarea
+                name="ecom_supplier_name"
+                rows="2"
+                class="quotes-supplier-textarea"
+              >{{ ecom_supplier_name }}</textarea>
+            </td>
+            {% endif %}
+            <td>{{ r.purchase_item_name or '—' }}</td>
+            <td>
+              <input
+                name="ecom_unit_price"
+                type="number"
+                step="any"
+                value="{{ r.unit_price if r.unit_price is not none else '' }}"
+              >
+            </td>
+            <td class="ecom-subtotal" data-qty="{{ r.quantity }}">{{ r.subtotal if r.subtotal is not none else '—' }}</td>
+          </tr>
+          {% endfor %}
+          <tr>
+            <td colspan="3" class="table-total-right">合计</td>
+            <td id="ecom-total-cell">{{ ecom_total if ecom_total is not none else '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <button type="submit" class="btn btn-primary">保存挂网结果</button>
+    </form>
+    <script>
+      (function () {
+        var form = document.getElementById("ecom-form");
+        if (!form) return;
+        var priceInputs = form.querySelectorAll('input[name="ecom_unit_price"]');
+        var subtotalCells = form.querySelectorAll(".ecom-subtotal");
+        var totalCell = document.getElementById("ecom-total-cell");
+        if (!priceInputs.length || !subtotalCells.length || !totalCell) return;
+
+        function toNum(v) {
+          if (v == null) return null;
+          var s = String(v).trim();
+          if (!s) return null;
+          var n = Number(s);
+          return Number.isFinite(n) ? n : null;
+        }
+
+        function fmt(n) {
+          return Number(n).toFixed(2).replace(/\.00$/, "");
+        }
+
+        function recalc() {
+          var total = 0;
+          var has = false;
+          for (var i = 0; i < subtotalCells.length; i++) {
+            var cell = subtotalCells[i];
+            var input = priceInputs[i];
+            var qty = toNum(cell.getAttribute("data-qty")) || 0;
+            var unitPrice = input ? toNum(input.value) : null;
+            if (unitPrice == null) {
+              cell.textContent = "—";
+              continue;
+            }
+            var sub = unitPrice * qty;
+            cell.textContent = fmt(sub);
+            total += sub;
+            has = true;
+          }
+          totalCell.textContent = has ? fmt(total) : "—";
+        }
+
+        priceInputs.forEach(function (el) {
+          el.addEventListener("input", recalc);
+          el.addEventListener("change", recalc);
+        });
+
+        recalc();
+      })();
+    </script>
+    {% else %}
+    <h3 id="sec-tender-result" class="section-heading">挂网结果</h3>
+    <div class="actions">
+      <label class="mode-switch-row">
+        <span class="hint">采购方式</span>
+        <select id="quote_mode_select" name="quote_mode" form="tender-form" class="select-min-10">
+          <option value="网超" {% if quote_mode == '网超' %}selected{% endif %}>网超</option>
+          <option value="询价" {% if quote_mode == '询价' %}selected{% endif %}>询价</option>
+          <option value="暂定价" {% if quote_mode == '暂定价' %}selected{% endif %}>暂定价</option>
+          <option value="招标" {% if quote_mode == '招标' %}selected{% endif %}>招标</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">还在开发中。</p>
+    {% endif %}
+    <div class="floating-save-actions">
+      <button type="submit" class="btn btn-primary" form="tender-form">保存挂网信息</button>
+      {% if quote_mode == '询价' %}
+      <button type="submit" class="btn btn-primary" form="quotes-form">保存报价与供方</button>
+      {% elif quote_mode == '网超' %}
+      <button type="submit" class="btn btn-primary" form="ecom-form">保存挂网结果</button>
+      {% endif %}
+    </div>
+    <script>
+    (function () {
+      if (typeof ajaxSubmitForm !== "function") return;
+      var tenderForm = document.getElementById("tender-form");
+      if (tenderForm) {
+        ajaxSubmitForm(tenderForm, {
+          onSuccess: function () { showToast("保存成功"); }
+        });
+      }
+      var ecomForm = document.getElementById("ecom-form");
+      if (ecomForm) {
+        ajaxSubmitForm(ecomForm, {
+          onSuccess: function () { showToast("保存成功"); }
+        });
+      }
+    })();
+    </script>
+    {% endif %}
+
+    {% if tab == 'contract' %}
+    <form id="contract-form" class="form grid-form" method="post" action="{{ url_for('save_contract', pid=proj.id) }}">
+      <h3 class="contract-form-title">合同信息</h3>
+      <div class="contract-inline-row contract-inline-row-main">
+        <label>合同额 <input name="contract_amount" type="number" step="any" value="{{ proj.contract_amount or '' }}"></label>
+        <label>工程决算
+          <select name="engineering_settlement">
+            <option value="0" {% if not proj.engineering_settlement %}selected{% endif %}>否</option>
+            <option value="1" {% if proj.engineering_settlement %}selected{% endif %}>是</option>
+          </select>
+        </label>
+      </div>
+      <div class="contract-inline-row contract-inline-row-sign-basis">
+        <label class="contract-sign-date-label">合同签订日期
+          <div class="contract-sign-date-wrap">
+            <input name="contract_sign_date" type="text" inputmode="numeric" placeholder="YYYY/MM/DD" value="{{ (proj.contract_sign_date or '')|replace('-', '/') }}">
+            <span class="contract-sign-date-bg-hint">不得早于挂网结束日 {{ proj.tender_end_date or '—' }}</span>
+          </div>
+        </label>
+      {% set contract_file_q = '?from=contract' + ('&ro=1' if readonly else '') %}
+      <div class="acceptance-mode contract-accept-basis">
+        <div class="sub-legend">验收依据</div>
+        <div class="chk-row contract-basis-chk-row">
+          <div class="contract-basis-item">
+            <span class="file-name-slot {% if proj.tech_agreement %}is-yes{% endif %}">
+              <a href="{{ url_for('project_file_detail', pid=proj.id, kind='tech') }}{{ contract_file_q }}" class="file-detail-link">技术协议</a>
+              <span class="file-name-static">技术协议</span>
+            </span>
+            <span class="contract-basis-flag" aria-hidden="true">{% if proj.tech_agreement %}☑{% else %}□{% endif %}</span>
+          </div>
+          <div class="contract-basis-item">
+            <span class="file-name-slot {% if proj.warranty_agreement %}is-yes{% endif %}">
+              <a href="{{ url_for('project_file_detail', pid=proj.id, kind='warranty') }}{{ contract_file_q }}" class="file-detail-link">质保协议</a>
+              <span class="file-name-static">质保协议</span>
+            </span>
+            <span class="contract-basis-flag" aria-hidden="true">{% if proj.warranty_agreement %}☑{% else %}□{% endif %}</span>
+          </div>
+          <div class="contract-basis-item">
+            <span class="file-name-slot {% if proj.criteria_agreement %}is-yes{% endif %}">
+              <a href="{{ url_for('project_file_detail', pid=proj.id, kind='criteria') }}{{ contract_file_q }}" class="file-detail-link">验收准则</a>
+              <span class="file-name-static">验收准则</span>
+            </span>
+            <span class="contract-basis-flag" aria-hidden="true">{% if proj.criteria_agreement %}☑{% else %}□{% endif %}</span>
+          </div>
+        </div>
+      </div>
+      </div>
+      {% set contract_pm = proj.payment_method or '' %}
+      {% set contract_pay_by_amount = (contract_pm == '按金额支付') %}
+      <label>付款方式
+        <select id="contract_payment_method" name="payment_method" class="select-min-12">
+          <option value="按比例支付" {% if not contract_pay_by_amount %}selected{% endif %}>按比例支付</option>
+          <option value="按金额支付" {% if contract_pay_by_amount %}selected{% endif %}>按金额支付</option>
+        </select>
+      </label>
+
+      <h4 class="contract-pay-nodes-heading">付款节点 <span class="contract-pay-nodes-hint hint contract-pay-hint" id="contract-pay-nodes-hint">（支付/报销日期在「付款管理」填写）</span></h4>
+      <table class="table table-striped table-bordered align-middle pay-nodes-table" id="contract-pay-nodes-table" data-pay-mode="{{ 'amount' if contract_pay_by_amount else 'ratio' }}">
+        <thead><tr><th>节点</th><th class="pay-col-ratio">比例%</th><th>金额</th><th>操作</th></tr></thead>
+        <tbody id="contract-pay-nodes-tbody">
+          {% for row in pay_schedule_contract %}
+          <tr class="pay-node-row">
+            <td>
+              <input type="hidden" name="pay_row_id" value="{{ row.id if row.id else '' }}">
+              <input type="text" name="pay_node_label" class="pay-node-label-input" value="{{ row.node_label or '' }}" placeholder="节点名称">
+            </td>
+            <td class="pay-col-ratio pay-ratio-cell">
+              <input class="js-pay-ratio pay-ratio-input" name="pay_node_ratio" type="number" step="5" min="0" max="100" value="{{ row.ratio if row.ratio is not none else '' }}" {% if contract_pay_by_amount %}disabled{% endif %}>
+            </td>
+            <td class="pay-amount-cell">
+              <span class="js-pay-amount-display mono">—</span>
+              <input class="js-pay-amount-input form-control form-control-sm pay-amount-input" type="number" name="pay_node_amount" step="any" value="{{ row.amount if row.amount is not none else '' }}" {% if not contract_pay_by_amount %}disabled{% endif %}>
+            </td>
+            <td class="pay-op-cell">
+              {% if not readonly %}
+              <button type="button" class="btn btn-sm pay-node-op-btn js-pay-op-add" aria-label="新增节点" title="新增节点">+</button>
+              <button type="button" class="btn btn-sm pay-node-op-btn js-pay-op-remove" aria-label="删除末行" title="删除末行">-</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <template id="pay-node-row-template">
+        <tr class="pay-node-row">
+          <td>
+            <input type="hidden" name="pay_row_id" value="">
+            <input type="text" name="pay_node_label" class="pay-node-label-input" value="" placeholder="节点名称">
+          </td>
+          <td class="pay-col-ratio pay-ratio-cell">
+            <input class="js-pay-ratio pay-ratio-input" name="pay_node_ratio" type="number" step="5" min="0" max="100" value="5">
+          </td>
+          <td class="pay-amount-cell">
+            <span class="js-pay-amount-display mono">—</span>
+            <input class="js-pay-amount-input form-control form-control-sm pay-amount-input" type="number" name="pay_node_amount" step="any" value="">
+          </td>
+          <td class="pay-op-cell">
+            {% if not readonly %}
+            <button type="button" class="btn btn-sm pay-node-op-btn js-pay-op-add" aria-label="新增节点" title="新增节点">+</button>
+            <button type="button" class="btn btn-sm pay-node-op-btn js-pay-op-remove" aria-label="删除末行" title="删除末行">-</button>
+            {% endif %}
+          </td>
+        </tr>
+      </template>
+      <button type="submit" class="btn btn-outline-primary">保存合同并更新状态为「合同已签」</button>
+    </form>
+    <script>
+    (function () {
+      var form = document.getElementById("contract-form");
+      if (!form) return;
+      var caInput = form.querySelector('input[name="contract_amount"]');
+      var tbody = document.getElementById("contract-pay-nodes-tbody");
+      var tpl = document.getElementById("pay-node-row-template");
+      var payTable = document.getElementById("contract-pay-nodes-table");
+      var pmSelect = document.getElementById("contract_payment_method");
+      var hintEl = document.getElementById("contract-pay-nodes-hint");
+      var signDateInput = form.querySelector('input[name="contract_sign_date"]');
+      var signDateBgHint = form.querySelector(".contract-sign-date-bg-hint");
+      var ratioHint = "（金额 = 合同额 × 比例%；支付/报销日期在「付款管理」填写）";
+      var amountHint = "（按行填写金额；支付/报销日期在「付款管理」填写）";
+
+      function syncSignDateBgHint() {
+        if (!signDateInput || !signDateBgHint) return;
+        var hasValue = !!(signDateInput.value && String(signDateInput.value).trim() !== "");
+        signDateBgHint.style.opacity = hasValue ? "0" : "1";
+      }
+
+      function contractAmt() {
+        var v = caInput && caInput.value != null ? String(caInput.value).trim() : "";
+        var n = parseFloat(v.replace(",", "."));
+        return isNaN(n) ? 0 : n;
+      }
+      function parseDateParts(val) {
+        var v = (val || "").trim();
+        var m = v.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+        if (!m) return null;
+        var y = parseInt(m[1], 10);
+        var mm = parseInt(m[2], 10);
+        var dd = parseInt(m[3], 10);
+        if (!y || mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+        return {
+          y: String(y).padStart(4, "0"),
+          m: String(mm).padStart(2, "0"),
+          d: String(dd).padStart(2, "0"),
+        };
+      }
+      function normalizeDateText(val, sep) {
+        var p = parseDateParts(val);
+        if (!p) return (val || "").trim();
+        return p.y + sep + p.m + sep + p.d;
+      }
+      function fmtAmt(n) {
+        if (n == null || isNaN(n)) return "—";
+        return Number(n).toFixed(2).replace(/\.00$/, "");
+      }
+      function isAmountMode() {
+        return payTable && payTable.getAttribute("data-pay-mode") === "amount";
+      }
+      function setPayMode(amountMode) {
+        if (!payTable) return;
+        payTable.setAttribute("data-pay-mode", amountMode ? "amount" : "ratio");
+        if (hintEl) hintEl.textContent = amountMode ? amountHint : ratioHint;
+        var ratioEls = payTable.querySelectorAll(".pay-col-ratio");
+        for (var i = 0; i < ratioEls.length; i++) {
+          ratioEls[i].style.display = amountMode ? "none" : "";
+        }
+        var rows = tbody ? tbody.querySelectorAll(".pay-node-row") : [];
+        for (var j = 0; j < rows.length; j++) {
+          syncRowMode(rows[j], amountMode);
+        }
+        if (!amountMode) recalcAll();
+      }
+      function syncRowMode(tr, amountMode) {
+        var disp = tr.querySelector(".js-pay-amount-display");
+        var inp = tr.querySelector(".js-pay-amount-input");
+        var rin = tr.querySelector(".js-pay-ratio");
+        if (!disp || !inp) return;
+        if (amountMode) {
+          if ((!inp.value || String(inp.value).trim() === "") && disp.textContent && disp.textContent !== "—") {
+            var parsed = parseFloat(String(disp.textContent).replace(",", "."));
+            if (!isNaN(parsed)) inp.value = String(parsed);
+          }
+          disp.style.display = "none";
+          inp.style.display = "";
+          inp.disabled = false;
+          if (rin) rin.disabled = true;
+        } else {
+          disp.style.display = "";
+          inp.style.display = "none";
+          inp.disabled = true;
+          if (rin) rin.disabled = false;
+          recalcRow(tr);
+        }
+      }
+      function recalcRow(tr) {
+        if (isAmountMode()) return;
+        var inp = tr.querySelector(".js-pay-ratio");
+        var disp = tr.querySelector(".js-pay-amount-display");
+        if (!inp || !disp) return;
+        var rv = inp.value != null ? String(inp.value).trim() : "";
+        var r = parseFloat(rv.replace(",", "."));
+        if (rv === "" || isNaN(r)) {
+          disp.textContent = "—";
+          return;
+        }
+        disp.textContent = fmtAmt(contractAmt() * r / 100);
+      }
+      function recalcAll() {
+        if (!tbody || isAmountMode()) return;
+        tbody.querySelectorAll(".pay-node-row").forEach(recalcRow);
+      }
+      function bindRow(tr) {
+        var rin = tr.querySelector(".js-pay-ratio");
+        if (rin) {
+          rin.addEventListener("input", function () { recalcRow(tr); });
+          rin.addEventListener("change", function () { recalcRow(tr); });
+        }
+      }
+      if (tbody) {
+        tbody.querySelectorAll(".pay-node-row").forEach(bindRow);
+      }
+      if (caInput) {
+        caInput.addEventListener("input", recalcAll);
+        caInput.addEventListener("change", recalcAll);
+      }
+      if (signDateInput) {
+        signDateInput.value = normalizeDateText(signDateInput.value, "/");
+        signDateInput.addEventListener("blur", function () {
+          signDateInput.value = normalizeDateText(signDateInput.value, "/");
+          syncSignDateBgHint();
+        });
+        signDateInput.addEventListener("input", syncSignDateBgHint);
+        signDateInput.addEventListener("change", syncSignDateBgHint);
+        signDateInput.addEventListener("focus", syncSignDateBgHint);
+        signDateInput.addEventListener("blur", syncSignDateBgHint);
+        syncSignDateBgHint();
+      }
+      form.addEventListener("submit", function () {
+        if (!signDateInput) return;
+        signDateInput.value = normalizeDateText(signDateInput.value, "-");
+      });
+      setPayMode(isAmountMode());
+      if (pmSelect) {
+        pmSelect.addEventListener("change", function () {
+          setPayMode(pmSelect.value === "按金额支付");
+        });
+      }
+      function appendRow(afterTr) {
+        if (!tpl || !tbody) return;
+        var frag = tpl.content.cloneNode(true);
+        var tr = frag.querySelector("tr");
+        if (afterTr && afterTr.parentNode === tbody) {
+          afterTr.insertAdjacentElement("afterend", tr);
+        } else {
+          tbody.appendChild(tr);
+        }
+        bindRow(tr);
+        syncRowMode(tr, isAmountMode());
+        if (!isAmountMode()) recalcRow(tr);
+      }
+      if (tbody) {
+        tbody.addEventListener("click", function (e) {
+          var target = e.target;
+          if (!target || !(target instanceof Element)) return;
+          if (target.closest(".js-pay-op-add")) {
+            var tr = target.closest(".pay-node-row");
+            appendRow(tr);
+            return;
+          }
+          if (target.closest(".js-pay-op-remove")) {
+            var trRm = target.closest(".pay-node-row");
+            if (!trRm) return;
+            var rows = tbody.querySelectorAll(".pay-node-row");
+            if (rows.length <= 1) return;
+            trRm.remove();
+            recalcAll();
+          }
+        });
+      }
+    })();
+    (function () {
+      if (typeof ajaxSubmitForm !== "function") return;
+      ajaxSubmitForm(document.getElementById("contract-form"));
+    })();
+    </script>
+    {% endif %}
+
+    {% if tab == 'acceptance' %}
+    {% if not proj.flag_pre_site and not proj.flag_arrival and not proj.flag_inbound and not proj.flag_install and not proj.flag_warranty %}
+    <p class="hint">当前项目未在「挂网管理」中选择验收方式，因此此处不显示验收表单。</p>
+    {% else %}
+    <div class="acceptance-progress" id="acceptance-progress" aria-label="验收进度"></div>
+
+    {% if proj.flag_pre_site %}
+    <section class="acceptance-step-section" data-step-key="source" data-step-title="源地验收">
+      <h3>源地验收</h3>
+      <form class="form acceptance-step-form" method="post" action="{{ url_for('save_acceptance', pid=proj.id, section='source') }}">
+        <label>验收时间 <input name="time" type="date" value="{{ (accept_source.get('time') or '')[:10] }}"></label>
+        <label>验收地点 <input name="place" value="{{ accept_source.get('place','') }}"></label>
+        <label>源地验收单号 <input name="doc_no" value="{{ accept_source.get('doc_no','') }}"></label>
+        <div class="actions-row">
+          <button type="submit" class="btn btn-outline-primary">保存</button>
+          <button type="button" class="btn btn-outline-primary js-accept-next accept-next-btn">下一步</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if proj.flag_inbound %}
+    <section class="acceptance-step-section" data-step-key="inbound" data-step-title="入所验收">
+      <h3>入所验收</h3>
+      <form class="form acceptance-step-form" method="post" action="{{ url_for('save_acceptance', pid=proj.id, section='inbound') }}">
+        <label>验收时间 <input name="time" type="date" value="{{ (accept_inbound.get('time') or '')[:10] }}"></label>
+        <label>验收地点 <input name="place" value="{{ accept_inbound.get('place','') }}"></label>
+        <label>检验记录 <textarea name="record">{{ accept_inbound.get('record','') }}</textarea></label>
+        <label>文件资料 <textarea name="files">{{ accept_inbound.get('files','') }}</textarea></label>
+        <label>检验结论 <input name="conclusion" value="{{ accept_inbound.get('conclusion','') }}"></label>
+        <label>入所验收单号 <input name="doc_no" value="{{ accept_inbound.get('doc_no','') }}"></label>
+        <div class="actions-row">
+          <button type="submit" class="btn btn-outline-primary">保存</button>
+          <button type="button" class="btn btn-outline-primary js-accept-next accept-next-btn">下一步</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if proj.flag_arrival %}
+    <section class="acceptance-step-section" data-step-key="arrival" data-step-title="到货验收">
+      <h3>到货验收</h3>
+      <form class="form acceptance-step-form" method="post" action="{{ url_for('save_acceptance', pid=proj.id, section='arrival') }}">
+        <label>验收时间 <input name="time" type="date" value="{{ (accept_arrival.get('time') or '')[:10] }}"></label>
+        <div class="actions-row">
+          <button type="submit" class="btn btn-outline-primary">保存</button>
+          <button type="button" class="btn btn-outline-primary js-accept-next accept-next-btn">下一步</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if proj.flag_install %}
+    <section class="acceptance-step-section" data-step-key="install" data-step-title="安装调试验收">
+      <h3>安装调试验收</h3>
+      <form class="form acceptance-step-form" method="post" action="{{ url_for('save_acceptance', pid=proj.id, section='install') }}">
+        <label>验收时间 <input name="time" type="date" value="{{ (accept_install.get('time') or '')[:10] }}"></label>
+        <label>验收地点 <input name="place" value="{{ accept_install.get('place','') }}"></label>
+        <label>使用部门 <input name="dept" value="{{ accept_install.get('dept','') }}"></label>
+        <label>设备状态 <input name="state" value="{{ accept_install.get('state','') }}"></label>
+        <label>验收依据 <input name="basis" value="{{ accept_install.get('basis','') }}"></label>
+        <label>检验记录 <textarea name="record">{{ accept_install.get('record','') }}</textarea></label>
+        <label>检验结论 <input name="conclusion" value="{{ accept_install.get('conclusion','') }}"></label>
+        <label>安装调试验收单号 <input name="doc_no" value="{{ accept_install.get('doc_no','') }}"></label>
+        <div class="actions-row">
+          <button type="submit" class="btn btn-outline-primary">保存</button>
+          <button type="button" class="btn btn-outline-primary js-accept-next accept-next-btn">下一步</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if proj.flag_warranty %}
+    <section class="acceptance-step-section" data-step-key="warranty" data-step-title="质保到期验收">
+      <h3>质保到期验收</h3>
+      <form class="form acceptance-step-form" method="post" action="{{ url_for('save_acceptance', pid=proj.id, section='warranty') }}">
+        <label>使用部门 <input name="dept" value="{{ accept_warranty.get('dept','') }}"></label>
+        <label>质保到期验收单号 <input name="doc_no" value="{{ accept_warranty.get('doc_no','') }}"></label>
+        <div class="actions-row">
+          <button type="submit" class="btn btn-outline-primary">保存</button>
+          <button type="button" class="btn btn-outline-primary js-accept-next accept-next-btn">下一步</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    <div class="modal fade" id="accept-next-confirm-modal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">确认进入下一步</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+          </div>
+          <div class="modal-body">
+            请确认填写准确无误，进入下一步后不可编辑。
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="button" class="btn btn-primary" id="btn-accept-next-confirm">确认进入下一步</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    (function () {
+      var payloads = {
+        source: {{ accept_source|tojson }},
+        arrival: {{ accept_arrival|tojson }},
+        inbound: {{ accept_inbound|tojson }},
+        install: {{ accept_install|tojson }},
+        warranty: {{ accept_warranty|tojson }}
+      };
+      var order = ["source", "arrival", "inbound", "install", "warranty"];
+      var labels = {
+        source: "源地验收",
+        arrival: "到货验收",
+        inbound: "入所验收",
+        install: "安装调试验收",
+        warranty: "质保到期验收"
+      };
+      function isDone(obj) {
+        if (!obj || typeof obj !== "object") return false;
+        return Object.keys(obj).some(function (k) {
+          var v = obj[k];
+          return v != null && String(v).trim() !== "";
+        });
+      }
+      var sections = Array.prototype.slice.call(document.querySelectorAll(".acceptance-step-section"));
+      var sectionByKey = {};
+      sections.forEach(function (s) {
+        var k = s.getAttribute("data-step-key");
+        if (k) sectionByKey[k] = s;
+      });
+      var selectedKeys = order.filter(function (k) { return !!sectionByKey[k]; });
+      if (!selectedKeys.length) return;
+      var currentIdx = selectedKeys.findIndex(function (k) { return !isDone(payloads[k]); });
+      if (currentIdx < 0) currentIdx = selectedKeys.length - 1;
+      var forcedStep = "{{ request.args.get('step', '') }}";
+      var forcedIdx = selectedKeys.indexOf(forcedStep);
+      var displayIdx = forcedIdx >= 0 ? forcedIdx : currentIdx;
+
+      var bar = document.getElementById("acceptance-progress");
+      if (bar) {
+        bar.innerHTML = selectedKeys.map(function (k, i) {
+          var state = i < currentIdx ? "done" : (i === currentIdx ? "current" : "todo");
+          var text = i < currentIdx ? "✓" : String(i + 1);
+          var clickable = (state !== 'todo');
+          return '<div class="acceptance-progress__item is-' + state + (clickable ? ' is-clickable' : '') + '" data-step-key="' + k + '">' +
+            '<div class="acceptance-progress__dot">' + text + '</div>' +
+            '<div class="acceptance-progress__label">' + (labels[k] || k) + '</div>' +
+          '</div>';
+        }).join("");
+      }
+
+      sections.forEach(function (sec) { sec.style.display = "none"; });
+      var displayKey = selectedKeys[displayIdx];
+      if (displayKey && sectionByKey[displayKey]) sectionByKey[displayKey].style.display = "";
+      var isTodoView = displayIdx > currentIdx;
+      if (displayKey && sectionByKey[displayKey]) {
+        var actions = sectionByKey[displayKey].querySelector(".actions-row");
+        if (actions) actions.style.display = isTodoView ? "none" : "";
+      }
+
+      if (bar) {
+        bar.addEventListener("click", function (e) {
+          var target = e.target;
+          if (!target || !(target instanceof Element)) return;
+          var item = target.closest(".acceptance-progress__item[data-step-key]");
+          if (!item) return;
+          if (item.classList.contains("is-todo")) return; // 待办步骤禁用
+          var key = item.getAttribute("data-step-key");
+          if (!key) return;
+          if (key === displayKey) return;
+          // 切换步骤前自动保存当前步骤（若有表单）
+          var curSec = displayKey ? sectionByKey[displayKey] : null;
+          var curForm = curSec ? curSec.querySelector("form") : null;
+          if (curForm && typeof window.__uiAutoSaveForm === "function") {
+            window.__uiAutoSaveForm(curForm).then(function (r) {
+              if (r && r.ok) {
+                window.location.href = "{{ url_for('project_detail', pid=proj.id, tab='acceptance') }}" + "&step=" + encodeURIComponent(key);
+              }
+            });
+            return;
+          }
+          window.location.href = "{{ url_for('project_detail', pid=proj.id, tab='acceptance') }}" + "&step=" + encodeURIComponent(key);
+        });
+      }
+
+      var pendingNextKey = null;
+      var pendingBackKey = null;
+      var nextBtn = displayKey && sectionByKey[displayKey] ? sectionByKey[displayKey].querySelector(".js-accept-next") : null;
+      var isAdmin = {{ 'true' if is_admin else 'false' }};
+      if (!isTodoView && nextBtn && displayIdx === currentIdx && currentIdx < selectedKeys.length - 1) {
+        pendingNextKey = selectedKeys[currentIdx + 1];
+        nextBtn.style.display = "";
+      }
+      if (!isTodoView && nextBtn && isAdmin && displayIdx === currentIdx && currentIdx > 0) {
+        var backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "btn btn-outline-primary ms-2";
+        backBtn.textContent = "回退";
+        pendingBackKey = selectedKeys[currentIdx - 1];
+        nextBtn.insertAdjacentElement("afterend", backBtn);
+        backBtn.addEventListener("click", function () {
+          if (!pendingBackKey) return;
+          window.location.href = "{{ url_for('project_detail', pid=proj.id, tab='acceptance') }}" + "&step=" + encodeURIComponent(pendingBackKey);
+        });
+      }
+      var modalEl = document.getElementById("accept-next-confirm-modal");
+      var btnConfirm = document.getElementById("btn-accept-next-confirm");
+      var modal = (modalEl && window.bootstrap && window.bootstrap.Modal) ? new window.bootstrap.Modal(modalEl) : null;
+      if (nextBtn) {
+        nextBtn.addEventListener("click", function () {
+          if (!pendingNextKey) return;
+          if (modal) modal.show();
+          else window.location.href = "{{ url_for('project_detail', pid=proj.id, tab='acceptance') }}" + "&step=" + encodeURIComponent(pendingNextKey);
+        });
+      }
+      if (btnConfirm) {
+        btnConfirm.addEventListener("click", function () {
+          if (!pendingNextKey) return;
+          window.location.href = "{{ url_for('project_detail', pid=proj.id, tab='acceptance') }}" + "&step=" + encodeURIComponent(pendingNextKey);
+        });
+      }
+    })();
+    </script>
+    {% endif %}
+    {% endif %}
+
+    {% if tab == 'witness' %}
+    <form id="witness-form" class="form" method="post" action="{{ url_for('save_witness', pid=proj.id) }}">
+      <input type="hidden" id="witness_count" name="witness_count" value="{{ (witness_points|length if witness_points and witness_points|length > 0 else 1) }}">
+      <div id="witness-container">
+        {% for wp in witness_points %}
+        {% set i = loop.index0 %}
+        <div class="section-heading witness-point-heading">见证点 {{ loop.index }}</div>
+        <fieldset>
+          <div class="witness-basic-row">
+            <label class="witness-name">名称 <input name="w_name_{{ i }}" value="{{ wp.get('name','') }}"></label>
+            <label class="witness-time">时间
+              <div class="witness-time-wrap">
+                <input class="witness-time-input" id="w_time_text_{{ i }}" name="w_time_{{ i }}" type="text" inputmode="numeric" placeholder="YYYY/MM/DD" value="{{ ((wp.get('time') or '')[:10])|replace('-', '/') }}">
+                <input id="w_time_picker_{{ i }}" type="date" class="u-hidden">
+                  <button type="button" class="witness-time-picker-btn" data-open-picker="w_time_picker_{{ i }}" data-set-target="w_time_text_{{ i }}" aria-label="选择日期" title="选择日期">
+                    <i class="bi bi-calendar3"></i>
+                  </button>
+              </div>
+            </label>
+            <label class="witness-place">地点 <input name="w_place_{{ i }}" value="{{ wp.get('place','') }}"></label>
+          </div>
+
+          <div>见证点类型</div>
+          {% set cat = wp.get('category','') %}
+          <label class="chk"><input type="radio" name="w_category_{{ i }}" value="R" {% if cat=='R' %}checked{% endif %}> R点</label>
+          <label class="chk"><input type="radio" name="w_category_{{ i }}" value="W" {% if cat=='W' %}checked{% endif %}> W点</label>
+          <label class="chk"><input type="radio" name="w_category_{{ i }}" value="H" {% if cat=='H' %}checked{% endif %}> H点</label>
+
+          <label>状态描述 <input name="w_status_{{ i }}" value="{{ wp.get('status_desc','') }}"></label>
+          <label>见证结果 <input name="w_result_{{ i }}" value="{{ wp.get('result','') }}"></label>
+          <label class="witness-record-label">
+            <span class="witness-record-head">
+              见证记录
+              <button type="button" class="btn btn-sm qc-op-btn js-w-record-reset" aria-label="重置为模板" title="重置为模板">↺</button>
+            </span>
+            <textarea name="w_record_{{ i }}">{{ wp.get('record','') }}</textarea>
+          </label>
+          <label>见证问题 <textarea name="w_issue_{{ i }}">{{ wp.get('issue','') }}</textarea></label>
+        </fieldset>
+        {% endfor %}
+      </div>
+    </form>
+    {% if not readonly %}
+    <div class="floating-save-actions witness-floating-save">
+      <button type="button" class="btn btn-primary" id="btn-save-witness-floating">保存见证点</button>
+    </div>
+    {% endif %}
+
+    <script>
+      (function () {
+        const maxWitness = 200;
+        const container = document.getElementById('witness-container');
+        const countInput = document.getElementById('witness_count');
+        let count = parseInt(countInput.value || '1', 10);
+
+        function parseDateParts(val) {
+          var v = (val || "").trim();
+          var m8 = v.match(/^(\d{4})(\d{2})(\d{2})$/);
+          if (m8) {
+            var yy = parseInt(m8[1], 10);
+            var mo = parseInt(m8[2], 10);
+            var da = parseInt(m8[3], 10);
+            if (!yy || mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+            return {
+              y: String(yy).padStart(4, "0"),
+              m: String(mo).padStart(2, "0"),
+              d: String(da).padStart(2, "0"),
+            };
+          }
+          var m = v.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+          if (!m) return "";
+          var y = parseInt(m[1], 10);
+          var mm = parseInt(m[2], 10);
+          var dd = parseInt(m[3], 10);
+          if (!y || mm < 1 || mm > 12 || dd < 1 || dd > 31) return "";
+          return {
+            y: String(y).padStart(4, "0"),
+            m: String(mm).padStart(2, "0"),
+            d: String(dd).padStart(2, "0"),
+          };
+        }
+        function normalizeDateText(val, sep) {
+          var p = parseDateParts(val);
+          if (!p) return (val || "").trim();
+          return p.y + sep + p.m + sep + p.d;
+        }
+        function fmtCnDate(isoDate) {
+          var p = parseDateParts(isoDate);
+          if (!p) return "";
+          var y = parseInt(p.y, 10);
+          var mm = parseInt(p.m, 10);
+          var dd = parseInt(p.d, 10);
+          return y + "年" + mm + "月" + dd + "日";
+        }
+        function buildWitnessRecordText(timeVal, placeVal, nameVal, resultVal) {
+          var t = fmtCnDate(timeVal) || "____年__月__日";
+          var p = (placeVal || "").trim() || "_______";
+          var n = (nameVal || "").trim() || "_______";
+          var r = (resultVal || "").trim();
+          return t + "，在" + p + "对“" + n + "”进行了过程见证，" + (r || "_______") + "。";
+        }
+        function bindWitnessRecordAuto(fs) {
+          if (!fs) return;
+          var timeInput = fs.querySelector('input[name^="w_time_"]');
+          var placeInput = fs.querySelector('input[name^="w_place_"]');
+          var nameInput = fs.querySelector('input[name^="w_name_"]');
+          var resultInput = fs.querySelector('input[name^="w_result_"]');
+          var recordInput = fs.querySelector('textarea[name^="w_record_"]');
+          if (!timeInput || !placeInput || !nameInput || !resultInput || !recordInput) return;
+          var pickerBtn = fs.querySelector('[data-open-picker][data-set-target]');
+
+          function syncRecord(force) {
+            var auto = recordInput.dataset.autoText === "1";
+            if (!force && !auto) return;
+            recordInput.value = buildWitnessRecordText(
+              timeInput.value,
+              placeInput.value,
+              nameInput.value,
+              resultInput.value
+            );
+            recordInput.dataset.autoText = "1";
+          }
+
+          if (!recordInput.value || String(recordInput.value).trim() === "") {
+            syncRecord(true);
+          } else {
+            recordInput.dataset.autoText = "0";
+          }
+
+          timeInput.value = normalizeDateText(timeInput.value, "/");
+          timeInput.addEventListener("blur", function () {
+            timeInput.value = normalizeDateText(timeInput.value, "/");
+            syncRecord(false);
+          });
+          if (pickerBtn) {
+            pickerBtn.addEventListener("click", function () {
+              var pickerId = pickerBtn.getAttribute("data-open-picker");
+              var targetId = pickerBtn.getAttribute("data-set-target");
+              var picker = pickerId ? fs.querySelector("#" + pickerId) : null;
+              var target = targetId ? fs.querySelector("#" + targetId) : null;
+              if (!picker || !target) return;
+              var norm = normalizeDateText(target.value, "-");
+              if (/^\d{4}-\d{2}-\d{2}$/.test(norm)) picker.value = norm;
+              if (typeof picker.showPicker === "function") picker.showPicker();
+              else picker.click();
+            });
+            var pickerId2 = pickerBtn.getAttribute("data-open-picker");
+            var targetId2 = pickerBtn.getAttribute("data-set-target");
+            var picker2 = pickerId2 ? fs.querySelector("#" + pickerId2) : null;
+            var target2 = targetId2 ? fs.querySelector("#" + targetId2) : null;
+            if (picker2 && target2) {
+              picker2.addEventListener("change", function () {
+                target2.value = normalizeDateText(picker2.value, "/");
+                target2.dispatchEvent(new Event("input", { bubbles: true }));
+                target2.dispatchEvent(new Event("change", { bubbles: true }));
+              });
+            }
+          }
+
+          [timeInput, placeInput, nameInput, resultInput].forEach(function (el) {
+            el.addEventListener("input", function () { syncRecord(false); });
+            el.addEventListener("change", function () { syncRecord(false); });
+          });
+          recordInput.addEventListener("input", function () {
+            recordInput.dataset.autoText = "0";
+          });
+        }
+        function bindAllWitnessRecordAuto() {
+          if (!container) return;
+          container.querySelectorAll("fieldset").forEach(bindWitnessRecordAuto);
+        }
+        function resetRecordToTemplate(fs) {
+          if (!fs) return;
+          var timeInput = fs.querySelector('input[name^="w_time_"]');
+          var placeInput = fs.querySelector('input[name^="w_place_"]');
+          var nameInput = fs.querySelector('input[name^="w_name_"]');
+          var resultInput = fs.querySelector('input[name^="w_result_"]');
+          var recordInput = fs.querySelector('textarea[name^="w_record_"]');
+          if (!timeInput || !placeInput || !nameInput || !resultInput || !recordInput) return;
+          recordInput.value = buildWitnessRecordText(
+            timeInput.value,
+            placeInput.value,
+            nameInput.value,
+            resultInput.value
+          );
+          recordInput.dataset.autoText = "1";
+        }
+
+        window.addWitnessPoint = function () {
+          if (count >= maxWitness) return;
+          const i = count;
+
+          const heading = document.createElement('div');
+          heading.className = 'section-heading witness-point-heading';
+          heading.textContent = `见证点 ${i + 1}`;
+
+          const fs = document.createElement('fieldset');
+          fs.innerHTML = `
+            <div class="witness-basic-row">
+              <label class="witness-name">名称 <input name="w_name_${i}" value=""></label>
+              <label class="witness-time">时间
+                <div class="witness-time-wrap">
+                  <input class="witness-time-input" id="w_time_text_${i}" name="w_time_${i}" type="text" inputmode="numeric" placeholder="YYYY/MM/DD" value="">
+                  <input id="w_time_picker_${i}" type="date" class="u-hidden">
+                  <button type="button" class="witness-time-picker-btn" data-open-picker="w_time_picker_${i}" data-set-target="w_time_text_${i}" aria-label="选择日期" title="选择日期">
+                    <i class="bi bi-calendar3"></i>
+                  </button>
+                </div>
+              </label>
+              <label class="witness-place">地点 <input name="w_place_${i}" value=""></label>
+            </div>
+            <div>见证点类型</div>
+            <label class="chk"><input type="radio" name="w_category_${i}" value="R"> R点</label>
+            <label class="chk"><input type="radio" name="w_category_${i}" value="W"> W点</label>
+            <label class="chk"><input type="radio" name="w_category_${i}" value="H"> H点</label>
+            <label>状态描述 <input name="w_status_${i}" value=""></label>
+            <label>见证结果 <input name="w_result_${i}" value=""></label>
+            <label class="witness-record-label">
+              <span class="witness-record-head">
+                见证记录
+                <button type="button" class="btn btn-sm qc-op-btn js-w-record-reset" aria-label="重置为模板" title="重置为模板">↺</button>
+              </span>
+              <textarea name="w_record_${i}"></textarea>
+            </label>
+            <label>见证问题 <textarea name="w_issue_${i}"></textarea></label>
+          `;
+          container.appendChild(heading);
+          container.appendChild(fs);
+          bindWitnessRecordAuto(fs);
+
+          count += 1;
+          countInput.value = String(count);
+        };
+        if (container) {
+          container.addEventListener("click", function (e) {
+            var target = e.target;
+            if (!target || !(target instanceof Element)) return;
+            if (!target.closest(".js-w-record-reset")) return;
+            var fs = target.closest("fieldset");
+            resetRecordToTemplate(fs);
+          });
+        }
+        bindAllWitnessRecordAuto();
+      })();
+      if (typeof ajaxSubmitForm === "function") {
+        ajaxSubmitForm(document.getElementById("witness-form"));
+      }
+      (function () {
+        var btnSave = document.getElementById("btn-save-witness-floating");
+        var wf = document.getElementById("witness-form");
+        if (!btnSave || !wf) return;
+        btnSave.addEventListener("click", function () {
+          if (typeof wf.requestSubmit === "function") wf.requestSubmit();
+          else wf.submit();
+        });
+      })();
+    </script>
+    {% endif %}
+
+    {% if tab == 'payment' %}
+    {% set payment_pm = proj.payment_method or '' %}
+    {% set payment_pay_by_amount = (payment_pm == '按金额支付') %}
+    <form id="payment-meta-form" class="form" method="post" action="{{ url_for('save_payment_meta', pid=proj.id) }}">
+      {% if not readonly and pay_schedule and pay_schedule|length > 0 %}
+      <div class="d-flex flex-wrap align-items-center justify-content-between payment-tools-row">
+        <div class="btn-group btn-group-sm" role="group" aria-label="一键填充日期">
+          <button type="button" class="btn btn-outline-primary" id="btn-fill-pay-today">支付日期填今天</button>
+          <button type="button" class="btn btn-outline-primary" id="btn-fill-reim-today">报销日期填今天</button>
+          <button type="button" class="btn btn-outline-secondary" id="btn-clear-dates">清空日期</button>
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="敏感信息显示切换">
+          <button type="button" class="btn btn-outline-secondary" id="btn-toggle-sensitive">隐藏账号/联行号</button>
+        </div>
+      </div>
+      {% endif %}
+      <table class="table table-striped table-bordered align-middle">
+        <thead><tr><th>节点</th>{% if not payment_pay_by_amount %}<th>比例%</th>{% endif %}<th>金额</th><th>支付日期</th><th>报销日期</th></tr></thead>
+        <tbody>
+          {% if pay_schedule and pay_schedule|length > 0 %}
+          {% for row in pay_schedule %}
+          <tr>
+            <td>{{ row.node_label or '—' }}</td>
+            {% if not payment_pay_by_amount %}<td class="mono">{% if row.ratio is not none %}{{ row.ratio }}{% else %}—{% endif %}</td>{% endif %}
+            <td class="mono">{% if row.amount is not none %}{{ row.amount }}{% else %}—{% endif %}</td>
+            <td>
+              <input type="hidden" name="pn_row_id" value="{{ row.id }}">
+              <input type="date" name="pn_pay_date" value="{{ (row.pay_date or '')[:10] if row.pay_date else '' }}">
+            </td>
+            <td>
+              <input type="date" name="pn_reimburse_date" value="{{ (row.reimburse_date or '')[:10] if row.reimburse_date else '' }}">
+            </td>
+          </tr>
+          {% endfor %}
+          {% else %}
+          <tr><td colspan="{{ 4 if payment_pay_by_amount else 5 }}" class="empty">暂无付款节点。请先在「合同管理」保存合同并配置付款节点。</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <div class="section-heading payment-bank-heading">付款信息</div>
+      <fieldset class="payment-bank-meta">
+        <div class="payment-bank-row">
+          <label>开户行 <input value="{{ final_supplier.bank if final_supplier else '' }}" readonly></label>
+          <label>账号 <input id="pay_sensitive_account" value="{{ final_supplier.account if final_supplier else '' }}" readonly></label>
+          <label>联行号 <input id="pay_sensitive_cnaps" value="{{ final_supplier.cnaps if final_supplier else '' }}" readonly></label>
+        </div>
+      </fieldset>
+      <div id="payment-assessed-wrap" class="{% if not proj.engineering_settlement %}u-hidden{% endif %}">
+        <label>审定价 <input name="assessed_price" type="number" step="any" value="{{ proj.assessed_price or '' }}"></label>
+      </div>
+    </form>
+    {% if not readonly %}
+    <div class="floating-save-actions payment-floating-save">
+      <button type="button" class="btn btn-primary" id="btn-save-payment-floating">保存</button>
+    </div>
+    {% endif %}
+    <script>
+    (function () {
+      if (typeof ajaxSubmitForm !== "function") return;
+      var f = document.getElementById("payment-meta-form");
+      if (f) ajaxSubmitForm(f, { onSuccess: function () { showToast("保存成功"); } });
+    })();
+    </script>
+    <script>
+    (function () {
+      var btnSave = document.getElementById("btn-save-payment-floating");
+      var f = document.getElementById("payment-meta-form");
+      if (!btnSave || !f) return;
+      btnSave.addEventListener("click", function () {
+        if (typeof f.requestSubmit === "function") f.requestSubmit();
+        else f.submit();
+      });
+    })();
+    </script>
+    {% if not readonly %}
+    <script>
+    (function () {
+      var f = document.getElementById("payment-meta-form");
+      if (!f) return;
+      function today() {
+        var d = new Date();
+        var y = String(d.getFullYear());
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var dd = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + dd;
+      }
+      function setAll(name, val) {
+        f.querySelectorAll('input[name=\"' + name + '\"]').forEach(function (el) {
+          if (el && !el.disabled) el.value = val;
+        });
+      }
+      var btnPay = document.getElementById("btn-fill-pay-today");
+      var btnReim = document.getElementById("btn-fill-reim-today");
+      var btnClear = document.getElementById("btn-clear-dates");
+      if (btnPay) btnPay.addEventListener("click", function () { setAll("pn_pay_date", today()); });
+      if (btnReim) btnReim.addEventListener("click", function () { setAll("pn_reimburse_date", today()); });
+      if (btnClear) btnClear.addEventListener("click", function () { setAll("pn_pay_date", ""); setAll("pn_reimburse_date", ""); });
+
+      var btnTog = document.getElementById("btn-toggle-sensitive");
+      var acc = document.getElementById("pay_sensitive_account");
+      var cn = document.getElementById("pay_sensitive_cnaps");
+      if (btnTog && acc && cn) {
+        var hidden = false;
+        var accRaw = acc.value || "";
+        var cnRaw = cn.value || "";
+        function mask(s) {
+          if (!s) return "";
+          if (s.length <= 4) return "••••";
+          return s.slice(0, 2) + "••••••" + s.slice(-2);
+        }
+        function apply() {
+          acc.value = hidden ? mask(accRaw) : accRaw;
+          cn.value = hidden ? mask(cnRaw) : cnRaw;
+          btnTog.textContent = hidden ? "显示账号/联行号" : "隐藏账号/联行号";
+        }
+        btnTog.addEventListener("click", function () {
+          hidden = !hidden;
+          apply();
+        });
+        // default: show
+        apply();
+      }
+    })();
+    </script>
+    {% endif %}
+    {% endif %}
+
+    {% if readonly %}
+    <script>
+    (function () {
+      var root = document.querySelector(".detail-main.is-readonly");
+      if (!root) return;
+      root.querySelectorAll("input, select, textarea").forEach(function (el) {
+        el.disabled = true;
+        el.readOnly = true;
+      });
+      root.querySelectorAll("button").forEach(function (el) {
+        el.style.display = "none";
+      });
+      root.querySelectorAll("form").forEach(function (f) {
+        f.addEventListener("submit", function (e) { e.preventDefault(); });
+      });
+    })();
+    </script>
+    {% endif %}
+
+    <script>
+      function confirmDeleteProject(projectCode) {
+        const ok = confirm("确定要删除该项目吗？此操作不可恢复。");
+        if (!ok) return false;
+        const typed = prompt("为防止误删，请输入项目代号确认删除：", "");
+        if (typed === null) return false;
+        if ((typed || "").trim() !== (projectCode || "").trim()) {
+          alert("项目代号不匹配，已取消删除。");
+          return false;
+        }
+        return confirm("最后确认：确实删除该项目？");
+      }
+    </script>
+    <script>
+      (function () {
+        var header = document.querySelector(".app-shell__header");
+        var headerRight = document.querySelector(".app-shell__header-right");
+        var dirNav = document.getElementById("project-header-nav");
+        if (header && dirNav) {
+          if (headerRight) header.insertBefore(dirNav, headerRight);
+          else header.appendChild(dirNav);
+        }
+        var headerTitle = document.querySelector(".app-shell__header-title");
+        var detailMain = document.querySelector(".detail-main");
+        if (headerTitle && detailMain) {
+          var text = (detailMain.getAttribute("data-purchase-title") || "").trim();
+          if (text) headerTitle.textContent = text;
+        }
+      })();
+    </script>
+  </div>
+</div>
+{% endblock %}

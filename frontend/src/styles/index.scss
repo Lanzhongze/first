@@ -1,0 +1,57 @@
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', Arial, sans-serif;
+  color: $text-primary;
+  background: $bg-page;
+}
+
+#app {
+  height: 100%;
+}
+
+.text-muted {
+  color: $text-secondary;
+}
+
+.page {
+  padding: 16px;
+}
+
+.card {
+  background: $bg-surface;
+  border: 1px solid $border-color;
+  border-radius: $radius-base;
+  box-shadow: $shadow-sm;
+}
+
+.el-input__wrapper,
+.el-textarea__inner,
+.el-button,
+.el-date-editor.el-input__wrapper {
+  border-radius: $radius-base !important;
+}
+
+.el-input__wrapper:hover,
+.el-select .el-input.is-focus .el-input__wrapper,
+.el-date-editor.el-input__wrapper:hover,
+.el-button:hover {
+  box-shadow: $shadow-hover !important;
+}
+
+.el-table .el-table__row {
+  height: 3rem;
+}
+
+.el-table .el-table__row:nth-child(2n) > td.el-table__cell {
+  background: #fafbff;
+}
+
+.el-form-item.is-required .el-form-item__label::before {
+  color: $danger !important;
+}
+

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}采购管理系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    // 让首屏在 CSS 加载完成前展示骨架
+    document.documentElement.classList.add("page-loading");
+  </script>
+</head>
+<body>
+  <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/detail-save.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui-enhancements.js') }}"></script>
+  {% if dev_skip_login and ('admin' in user_roles) %}
+  <div class="dev-float" id="dev-float-tip">
+    开发模式：已跳过登录（仅管理员可见）。上线前请设置 <code>SKIP_LOGIN=false</code>
+    <button type="button" class="dev-float__close" aria-label="关闭提示">×</button>
+  </div>
+  {% endif %}
+  <div class="page-skeleton" aria-hidden="true">
+    <div class="page-skeleton__wrap">
+      <div class="sk-line w40"></div>
+      <div class="sk-line sm w60" style="margin-top:0.65rem;"></div>
+      <div class="sk-card"></div>
+      <div class="sk-card sk-table"></div>
+    </div>
+  </div>
+  <div class="ui-loading-overlay" id="ui-loading-overlay" aria-hidden="true">
+    <div class="ui-loading-box">
+      <span class="ui-spinner" aria-hidden="true"></span>
+      <span>处理中…</span>
+    </div>
+  </div>
+  <div class="app-shell">
+    <aside class="app-shell__side">
+      <div class="app-shell__brand">
+        <div class="app-shell__brand-name">采购管理</div>
+        <div class="app-shell__brand-desc">离线可用 · Flask + Jinja2</div>
+      </div>
+      {% if session.user_id %}
+      <nav class="app-shell__menu" aria-label="主导航">
+        <a href="{{ url_for('index') }}"><i class="bi bi-house-door"></i><span>工作台</span></a>
+        {% if 'admin' in user_roles %}
+        <a href="{{ url_for('admin_users') }}"><i class="bi bi-people"></i><span>用户管理</span></a>
+        {% endif %}
+        <a href="{{ url_for('admin_home') }}"><i class="bi bi-grid"></i><span>库管理</span></a>
+      </nav>
+      {% endif %}
+    </aside>
+
+    <div class="app-shell__main">
+      <header class="app-shell__header">
+        <div class="app-shell__header-title">采购管理系统</div>
+        {% if session.user_id %}
+        <nav class="app-shell__header-right">
+          <span class="app-shell__me"><i class="bi bi-person-circle"></i> {{ session.username }}</span>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('logout') }}">
+            <i class="bi bi-box-arrow-right"></i> 退出
+          </a>
+        </nav>
+        {% endif %}
+      </header>
+
+      <main class="app-shell__content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="mb-3">
+            {% for cat, msg in messages %}
+              {% set bs_kind = 'success' if cat == 'ok' else ('danger' if cat == 'error' else 'info') %}
+              <div class="alert alert-{{ bs_kind }} alert-dismissible fade show mb-2" role="alert">
+                {{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <script>
+    // 页面可交互后移除骨架
+    (function () {
+      function done() { document.documentElement.classList.remove("page-loading"); }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", done);
+      else done();
+      window.addEventListener("pageshow", function () { done(); });
+    })();
+  </script>
+  <script>
+    (function () {
+      var tip = document.getElementById("dev-float-tip");
+      if (!tip) return;
+      function hideTip() { tip.classList.add("is-hidden"); }
+      var closeBtn = tip.querySelector(".dev-float__close");
+      if (closeBtn) closeBtn.addEventListener("click", hideTip);
+      window.setTimeout(hideTip, 4000);
+    })();
+  </script>
+</body>
+</html>

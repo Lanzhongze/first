@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}采购申请表{% endblock %}
+{% block content %}
+<div class="row gx-4">
+  <aside class="side-nav col-12 col-lg-3">
+    <div class="side-title">快捷打印</div>
+    <span class="side-nav-print-item active">采购申请表</span>
+    <span class="side-nav-print-item">打印2</span>
+    <span class="side-nav-print-item">打印3</span>
+  </aside>
+  <div class="detail-main col-12 col-lg-9">
+    <div class="detail-purchase-hero detail-purchase-hero--compact" aria-label="页面导航">
+      <div class="detail-purchase-hero__row-main">
+        <div class="detail-purchase-hero__title-line">
+          <span class="detail-purchase-hero__title-main{% if not (purchase_items_list[0].purchase_item_name if purchase_items_list and purchase_items_list[0] else '') %} is-placeholder{% endif %}" id="detail-purchase-item-display">
+            {% if purchase_items_list and purchase_items_list[0] and purchase_items_list[0].purchase_item_name %}
+              {{ purchase_items_list[0].purchase_item_name }}
+            {% else %}
+              （未填写采购品名称）
+            {% endif %}
+          </span>
+          <span class="detail-purchase-hero__breadcrumb-sep">›</span>
+          <a class="detail-purchase-hero__tab-name detail-purchase-hero__tab-link" href="{{ url_for('project_detail', pid=proj.id, tab='tender') }}">挂网管理</a>
+          <span class="detail-purchase-hero__breadcrumb-sep">›</span>
+          <span class="detail-purchase-hero__tab-name">采购申请表</span>
+          <div class="detail-purchase-hero__tab-menu dropdown">
+            <button
+              type="button"
+              class="btn btn-sm detail-purchase-hero__tab-menu-btn"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="更多操作"
+              title="更多操作"
+            >
+              <i class="bi bi-caret-down-fill"></i>
+            </button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="{{ url_for('export_doc', pid=proj.id, kind='purchase') }}">打印采购申请表</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form id="purchase-apply-form" class="form grid-form surface-card surface-card--padded" method="post" action="{{ url_for('purchase_apply_form', pid=proj.id) }}">
+      <div class="section-heading">基础信息（只读）</div>
+      <fieldset>
+        <div class="purchase-item-fields">
+          <label>项目代号 <input value="{{ proj.project_code }}" readonly></label>
+          <label>采购类别 <input value="{{ proj.category or '' }}" readonly></label>
+          <label>执行方式 <input value="{{ proj.exec_mode or '' }}" readonly></label>
+          <label>技术协议 <input value="{{ '有' if proj.tech_agreement else '无' }}" readonly></label>
+          <label>质保协议 <input value="{{ '有' if proj.warranty_agreement else '无' }}" readonly></label>
+          <label>采购风险 <input value="{{ proj.risk_text or '' }}" readonly></label>
+          <label>规避措施 <input value="{{ proj.mitigation_text or '' }}" readonly></label>
+        </div>
+        <div class="purchase-items-list purchase-apply-list">
+          {% for it in purchase_items_list %}
+          <div class="purchase-item-group">
+            <div class="purchase-item-group__title">采购品 {{ loop.index }}</div>
+            <div class="purchase-item-fields">
+              <label>采购品名称 <input value="{{ it.purchase_item_name or '' }}" readonly></label>
+              <label>型号规格 <input value="{{ it.model_spec or '' }}" readonly></label>
+              <label>单位 <input value="{{ it.unit or '' }}" readonly></label>
+              <label>数量 <input value="{{ it.quantity if it.quantity is not none else '' }}" readonly></label>
+              <label>交付日期 <input value="{{ it.delivery_date or '' }}" readonly></label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="section-heading">申请信息（可编辑）</div>
+      <fieldset>
+        <div class="purchase-item-fields">
+          <label>是否属于固定资产
+            <select name="fixed_asset">
+              <option value="1" {% if apply_data.fixed_asset == '1' %}selected{% endif %}>是</option>
+              <option value="0" {% if apply_data.fixed_asset != '1' %}selected{% endif %}>否</option>
+            </select>
+          </label>
+          <label>采购计划总表序号 <input name="plan_table_no" value="{{ apply_data.plan_table_no }}"></label>
+          <label>采购模式
+            <select name="procure_mode" id="procure_mode">
+              {% for m in ['公开招标','邀请招标','竞争性谈判','询价','其他采购','非竞争性采购'] %}
+              <option value="{{ m }}" {% if apply_data.procure_mode == m %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label id="single-source-wrap" class="conditional-single-source {% if apply_data.procure_mode != '非竞争性采购' %}u-hidden{% endif %}">单一来源
+            <select name="single_source">
+              <option value="1" {% if apply_data.single_source == '1' %}selected{% endif %}>是</option>
+              <option value="0" {% if apply_data.single_source != '1' %}selected{% endif %}>否</option>
+            </select>
+          </label>
+          <label>信息发布
+            <select name="publish_channel">
+              {% for c in ['全军武器装备采购信息网','中国船舶采购电子商务平台','其他信息发布渠道'] %}
+              <option value="{{ c }}" {% if apply_data.publish_channel == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>编制采购实施方案
+            <select name="build_impl_plan">
+              <option value="1" {% if apply_data.build_impl_plan == '1' %}selected{% endif %}>是</option>
+              <option value="0" {% if apply_data.build_impl_plan != '1' %}selected{% endif %}>否</option>
+            </select>
+          </label>
+          <label>选用第三方服务代理机构
+            <select name="third_party_agent">
+              <option value="1" {% if apply_data.third_party_agent == '1' %}selected{% endif %}>是</option>
+              <option value="0" {% if apply_data.third_party_agent != '1' %}selected{% endif %}>否</option>
+            </select>
+          </label>
+          <label>涉密采购
+            <select name="classified_procure">
+              <option value="1" {% if apply_data.classified_procure == '1' %}selected{% endif %}>是</option>
+              <option value="0" {% if apply_data.classified_procure != '1' %}selected{% endif %}>否</option>
+            </select>
+          </label>
+          <label>包装运输要求
+            <select name="pack_req">
+              {% for p in ['合同','技术协议','包装运输文件','其它'] %}
+              <option value="{{ p }}" {% if apply_data.pack_req == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>验收要求
+            <select name="accept_req">
+              {% for a in ['合同','技术协议','验收准则','其它'] %}
+              <option value="{{ a }}" {% if apply_data.accept_req == a %}selected{% endif %}>{{ a }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+      </fieldset>
+    </form>
+    <div class="floating-save-actions purchase-apply-floating-save">
+      <button type="button" class="btn btn-primary" id="btn-save-purchase-apply-floating">保存</button>
+    </div>
+    <script>
+    (function () {
+      var mode = document.getElementById("procure_mode");
+      var wrap = document.getElementById("single-source-wrap");
+      if (!mode || !wrap) return;
+      function sync() {
+        wrap.classList.toggle("u-hidden", mode.value !== "非竞争性采购");
+      }
+      mode.addEventListener("change", sync);
+      sync();
+    })();
+    </script>
+    <script>
+    (function () {
+      var btnSave = document.getElementById("btn-save-purchase-apply-floating");
+      var f = document.getElementById("purchase-apply-form");
+      if (!btnSave || !f) return;
+      btnSave.addEventListener("click", function () {
+        if (typeof f.requestSubmit === "function") f.requestSubmit();
+        else f.submit();
+      });
+    })();
+    </script>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block content %}
+<div class="app-page">
+<div class="page-header">
+  <h1 class="page-title">用户管理</h1>
+  <p class="page-subtitle">集中维护系统用户、角色权限与项目代号可见范围。</p>
+</div>
+<form class="form card admin-form-wide" method="post">
+  <input type="hidden" name="action" value="add">
+  <h3>新建用户</h3>
+  <label>登录名 <input name="username" required></label>
+  <label>密码 <input name="password" type="password" required></label>
+  <label>显示名 <input name="display_name"></label>
+  <button type="submit" class="btn btn-primary">创建</button>
+  <p class="hint">新建用户默认具有「采购经办人」角色。</p>
+</form>
+
+<h2 class="page-title u-mt-16" style="font-size:1.2rem;">用户列表与权限</h2>
+{% for u in users %}
+<div class="card user-card">
+  <strong>{{ u.username }}</strong>（{{ u.display_name }}）— 当前角色：{{ u.roles|join(', ') or '无' }}
+  {% if u.scopes %}<br>项目代号范围：{{ u.scopes|join(', ') }}{% endif %}
+  <form method="post" class="form inline-roles">
+    <input type="hidden" name="action" value="set_roles">
+    <input type="hidden" name="user_id" value="{{ u.id }}">
+    <label class="chk"><input type="checkbox" name="role_admin" value="1" {% if 'admin' in u.roles %}checked{% endif %} {% if u.id == session.user_id %}disabled{% endif %}> 管理员</label>
+    <label class="chk"><input type="checkbox" name="role_project_lead" value="1" {% if 'project_lead' in u.roles %}checked{% endif %}> 项目负责人</label>
+    <label class="chk"><input type="checkbox" name="role_purchaser" value="1" {% if 'purchaser' in u.roles %}checked{% endif %}> 采购经办人</label>
+    <label>项目代号（负责人，逗号分隔） <input name="project_codes" value="{{ u.scopes|join(',') }}"></label>
+    <button type="submit" class="btn btn-outline-primary btn-sm">保存权限</button>
+  </form>
+</div>
+{% endfor %}
+<p class="page-link-row"><a href="{{ url_for('index') }}">返回首页</a></p>
+</div>
+{% endblock %}

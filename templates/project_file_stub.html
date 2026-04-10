@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ meta.title }} — {{ proj.project_code }}{% endblock %}
+{% block content %}
+<div class="detail-layout">
+  <aside class="side-nav">
+    <div class="side-title">文件</div>
+    {% set file_q = '?from=' + (file_nav_from or 'tender') + ('&ro=1' if file_readonly else '') %}
+    {% set cur_kind = kind %}
+    {% set items = [
+      ('tech', '技术协议', proj.tech_agreement),
+      ('warranty', '质保协议', proj.warranty_agreement),
+      ('safety', '安全协议', proj.safety_agreement),
+      ('security', '保密协议', proj.security_agreement),
+      ('criteria', '验收准则', proj.criteria_agreement),
+    ] %}
+    {% for k, label, enabled in items %}
+      {% if enabled or k == cur_kind %}
+        <a class="side-nav-file-item {% if k == cur_kind %}active{% endif %}" href="{{ url_for('project_file_detail', pid=proj.id, kind=k) }}{{ file_q }}"><i class="bi bi-file-earmark"></i> {{ label }}</a>
+      {% else %}
+        <span class="side-nav-file-item is-disabled {% if k == cur_kind %}active{% endif %}"><i class="bi bi-file-earmark"></i> {{ label }}</span>
+      {% endif %}
+    {% endfor %}
+  </aside>
+  <div class="detail-main">
+    {% set hero_name = (purchase_items_list[0].purchase_item_name
+      if purchase_items_list and purchase_items_list[0] and purchase_items_list[0].purchase_item_name
+      else (proj.purchase_item_name or '')) %}
+    {% set parent_tab_name = '合同管理' if (file_nav_from == 'contract') else '挂网管理' %}
+    <div class="detail-purchase-hero detail-purchase-hero--compact" aria-label="页面导航">
+      <div class="detail-purchase-hero__row-main">
+        <div class="detail-purchase-hero__title-line">
+          <span class="detail-purchase-hero__title-main{% if not hero_name %} is-placeholder{% endif %}">
+            {% if hero_name %}
+              {{ hero_name }}
+            {% else %}
+              （未填写采购品名称）
+            {% endif %}
+          </span>
+          <span class="detail-purchase-hero__breadcrumb-sep">›</span>
+          <a class="detail-purchase-hero__tab-name detail-purchase-hero__tab-link" href="{{ url_for(detail_ep, pid=proj.id, tab=file_return_tab) }}">{{ parent_tab_name }}</a>
+          <span class="detail-purchase-hero__breadcrumb-sep">›</span>
+          <span class="detail-purchase-hero__tab-name">{{ meta.title }}</span>
+        </div>
+      </div>
+    </div>
+    <p class="hint">项目代号：{{ proj.project_code }} · 占位页，具体内容后续补充。</p>
+    {% if file_readonly %}
+    <p class="hint">当前为只读浏览。</p>
+    {% else %}
+    <form method="post" action="{{ url_for('project_file_detail', pid=proj.id, kind=kind) }}">
+      <input type="hidden" name="file_nav_from" value="{{ file_nav_from }}">
+      <fieldset>
+        <legend>内容</legend>
+        <p class="hint">下方为占位区域，后续可改为富文本或附件等。</p>
+        <textarea name="stub_body" rows="10" placeholder="此处后续补充正文与字段…" style="width:100%; max-width:48rem;"></textarea>
+      </fieldset>
+      <p style="margin-top:0.75rem;">
+        <button type="submit" class="btn btn-primary">{{ meta.save_label }}</button>
+      </p>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+data/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Python
+*.pyo
+*.pyd
+*.log
+
+# Runtime generated files
+generated_files/
+template_files/
+
+# Frontend dependencies and build outputs
+frontend/node_modules/
+frontend/dist/
+frontend/.npm-cache/
+frontend/.vite/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# Local env files
+*.env.local
+*.env.*.local
+frontend/.env.local
+frontend/.env.*.local
+
+# IDE / OS
+.idea/
+.vscode/
+Thumbs.db

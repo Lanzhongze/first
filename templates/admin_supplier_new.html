@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}新增供应商{% endblock %}
+{% block content %}
+<div class="app-page">
+<div class="page-header">
+  <h1 class="page-title">新增供应商</h1>
+  <p class="page-subtitle">新增供应商主数据，供挂网、合同和付款模块联动使用。</p>
+</div>
+<form class="form card" method="post">
+  <p class="hint">供应商名称必填，其余选填。</p>
+  <label>供应商名称 <input name="name" required value="{{ s.get('name','') }}"></label>
+  <label>联系人 <input name="contact" value="{{ s.get('contact','') }}"></label>
+  <label>联系方式 <input name="phone" value="{{ s.get('phone','') }}"></label>
+  <label class="chk"><input type="checkbox" name="qualified" value="1" {% if s.get('qualified') %}checked{% endif %}> 是否合格供方</label>
+  <label>合格供方编号 <input name="qualified_no" value="{{ s.get('qualified_no','') }}"></label>
+  <label>开户行 <input name="bank" value="{{ s.get('bank','') }}"></label>
+  <label>账号 <input name="account" value="{{ s.get('account','') }}"></label>
+  <label>联行号 <input name="cnaps" value="{{ s.get('cnaps','') }}"></label>
+  <div class="actions-row">
+    <button type="submit" class="btn btn-primary">新增</button>
+    <a class="btn btn-outline-primary" href="{{ url_for('admin_suppliers') }}">返回列表</a>
+  </div>
+</form>
+</div>
+{% endblock %}
+
